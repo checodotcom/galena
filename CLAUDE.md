@@ -430,6 +430,15 @@ se pida cambiarlas.
   Teclado completo (flechas, Home/End, Enter/Espacio, Esc, letras) y
   `aria-activedescendant`. Se sincroniza con `select.value = …` por código y
   con `form.reset()`.
+- Los avisos de error de los campos (`.field__error`) salen del flujo
+  (`position: absolute` bajo la línea, a 8px): al aparecer no cambian la
+  altura de la fila ni suben la línea del campo. Caben en el espacio entre
+  filas (32px en móvil, 40px en desktop); un aviso de más de una línea
+  invadiría el campo de abajo.
+- Enviar va en tinta en reposo y se aclara con hover (fondo transparente,
+  borde `--ink-line`, texto tinta); solo en `idle` y `error`: al enviar y al
+  confirmar es el círculo claro con el spinner y la palomita en tinta. Con
+  hover, el cursor propio deja su círculo en 0 y el punto en tinta.
 - "Quiero este plan" preselecciona el plan en el diálogo (`data-plan`); los
   demás botones no tocan el plan ya elegido.
 - Validación alineada con el Worker: `pattern` de correo igual a

@@ -2389,7 +2389,18 @@ main {
   right: 0;
 }
 
+.contact-form--line .field {
+  position: relative;
+}
+
+/* El aviso sale del flujo, justo bajo la línea del campo: así no cambia la
+   altura de la fila y la línea del campo no sube cuando aparece (cabe en el
+   espacio entre filas). */
 .contact-form--line .field__error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: var(--space-1);
   padding-left: 0;
 }
 
@@ -3380,11 +3391,20 @@ textarea.field__input {
   grid-area: 1 / 1;
 }
 
+/* Enviar va en tinta en reposo y se aclara al pasar el mouse. Solo en reposo
+   y en error: al enviar y al confirmar es un círculo claro, porque el
+   spinner y la palomita son de tinta. */
+.contact-form:is([data-state='idle'], [data-state='error']) .send {
+  border-color: var(--ink);
+  background-color: var(--ink);
+  color: var(--bone);
+}
+
 @media (hover: hover) {
   .contact-form:is([data-state='idle'], [data-state='error']) .send:hover {
-    border-color: var(--ink);
-    background-color: var(--ink);
-    color: var(--bone);
+    border-color: var(--ink-line);
+    background-color: transparent;
+    color: var(--ink);
   }
 
   .contact-dialog__close:hover {
@@ -3392,10 +3412,10 @@ textarea.field__input {
   }
 }
 
-.contact-form:is([data-state='idle'], [data-state='error']) .send:is(:focus-visible, :active) {
-  border-color: var(--ink);
-  background-color: var(--ink);
-  color: var(--bone);
+.contact-form:is([data-state='idle'], [data-state='error']) .send:active {
+  border-color: var(--ink-line);
+  background-color: transparent;
+  color: var(--ink);
 }
 
 .send:active {
@@ -4440,7 +4460,7 @@ body:has(.site-menu[open]) .site-header__home {
     scale: 0;
   }
 
-  body:has(:is(.contact, .menu-button, .plan-cta, .send, .cta-split):hover) .cursor__dot {
+  body:has(:is(.contact, .menu-button, .plan-cta, .cta-split):hover) .cursor__dot {
     background: var(--bone);
   }
 

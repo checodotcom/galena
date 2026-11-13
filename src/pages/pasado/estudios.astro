@@ -1,0 +1,45 @@
+---
+// Página para estudios (dirección B del rediseño): tres escenas con zoom al
+// hacer scroll. Borrador: los textos entre corchetes están pendientes de
+// Sergio y los proyectos entrarán después, uno por escena. Sin enlace en el
+// menú, con noindex y fuera del sitemap hasta que esté lista.
+import Layout from '../../layouts/Layout.astro';
+import StudioScroll from '../../components/StudioScroll.astro';
+import VariableWord from '../../components/VariableWord.astro';
+import StudioContact from '../../components/StudioContact.astro';
+
+const title = 'Estudios — Galena';
+const description = 'Borrador de la página de Galena para estudios.';
+---
+
+<Layout title={title} description={description} noindex footer="brand">
+  <StudioScroll />
+  <div class="studio">
+    <div class="studio__stage">
+      <section class="studio-hero" data-header-tone="silver">
+        <h1 class="studio-hero__title">Un sitio a tu <span class="var-word">manera</span></h1>
+        <span class="studio-hero__dot" aria-hidden="true"></span>
+      </section>
+
+      <section class="studio-scene studio-scene--ink" data-header-tone="ink">
+        <div class="studio-scene__body">
+          <p class="studio-scene__eyebrow">[Etiqueta]</p>
+          <h2 class="studio-scene__title">[Escena 1]</h2>
+          <p class="studio-scene__text">[Texto de la escena]</p>
+        </div>
+        <span class="studio-scene__dot" aria-hidden="true"></span>
+      </section>
+
+      <section class="studio-scene studio-scene--bone">
+        <div class="studio-scene__body">
+          <p class="studio-scene__eyebrow">[Etiqueta]</p>
+          <h2 class="studio-scene__title">[Escena 2]</h2>
+          <p class="studio-scene__text">[Texto de la escena]</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <StudioContact />
+  <VariableWord />
+</Layout>

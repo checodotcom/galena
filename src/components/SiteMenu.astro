@@ -15,10 +15,10 @@ const trim = (p: string) => (p.length > 1 ? p.replace(/\/$/, '') : p);
 const path = trim(current);
 
 const links = [
-  { href: '/', label: 'Inicio' },
-  { href: '/planes/', label: 'Planes' },
-  { href: '/cotizar/', label: 'Cotizar' },
-  { href: '/nosotros/', label: 'Nosotros' },
+  { href: '/pasado/', label: 'Inicio' },
+  { href: '/pasado/planes/', label: 'Planes' },
+  { href: '/pasado/cotizar/', label: 'Cotizar' },
+  { href: '/pasado/nosotros/', label: 'Nosotros' },
 ];
 ---
 
@@ -26,7 +26,7 @@ const links = [
   <!-- Foco inicial en esta fila (no es un control) y no en el logo, que
        mostraba su anillo al abrir. Con Tab se sigue al logo y a la X. -->
   <div class="site-menu__top" tabindex="-1" autofocus>
-    <a class="site-menu__home" href="/" aria-label="Galena, inicio">
+    <a class="site-menu__home" href="/pasado/" aria-label="Galena, inicio">
       <img class="site-menu__logo" src="/galena-logo-negro.svg" alt="Galena" width="159" height="22" />
     </a>
     <button
@@ -63,6 +63,6 @@ const links = [
 
   <div class="site-menu__bottom">
     <a class="site-menu__email" href="mailto:hola@galena.agency">hola@galena.agency</a>
-    <a class="site-menu__legal" href="/privacidad/">Política de privacidad</a>
+    <a class="site-menu__legal" href="/pasado/privacidad/">Política de privacidad</a>
   </div>
 </dialog>

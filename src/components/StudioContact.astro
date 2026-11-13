@@ -1,0 +1,110 @@
+---
+// Formulario de /estudios: el mismo formulario por pasos que el diálogo y
+// /cotizar (src/scripts/contact-form.js), sin clínica ni plan. Solo nombre,
+// correo y mensaje, más el aviso de privacidad. El Worker trata clínica y plan
+// como opcionales (el plan llega como "Por definir"). Sin JS, el Worker
+// responde con 303 a /cotizar/#enviado o #error, donde se ve el aviso.
+import ConsentField from './ConsentField.astro';
+// Mismo patrón que EMAIL_PATTERN en worker/index.js.
+const EMAIL_PATTERN = '[^\\s@<>"]+@[^\\s@<>"]+\\.[^\\s@<>"]+';
+---
+
+<section class="studio-contact" aria-labelledby="studio-contact-title">
+  <h2 class="sr-only" id="studio-contact-title">Formulario de contacto</h2>
+
+  <form
+    class="contact-form contact-form--line contact-form--studio"
+    action="/api/contact"
+    method="post"
+    data-state="idle"
+  >
+    <fieldset class="contact-form__fields">
+      <div class="field">
+        <label class="sr-only" for="studio-name">Nombre</label>
+        <input
+          class="field__input"
+          id="studio-name"
+          name="name"
+          autocomplete="name"
+          maxlength="120"
+          placeholder="Tu nombre"
+          aria-describedby="studio-name-error"
+          required
+        />
+        <p class="field__error" id="studio-name-error">Ingresa tu nombre.</p>
+      </div>
+
+      <div class="field">
+        <label class="sr-only" for="studio-email">Correo</label>
+        <input
+          class="field__input"
+          id="studio-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          pattern={EMAIL_PATTERN}
+          maxlength="200"
+          placeholder="Tu correo"
+          aria-describedby="studio-email-error"
+          required
+        />
+        <p class="field__error" id="studio-email-error">Escribe un correo válido.</p>
+      </div>
+
+      <div class="field field--full">
+        <label class="sr-only" for="studio-message">Mensaje</label>
+        <textarea
+          class="field__input"
+          id="studio-message"
+          name="message"
+          rows="3"
+          maxlength="5000"
+          placeholder="Tu mensaje"
+          aria-describedby="studio-message-error"
+          required></textarea>
+        <p class="field__error" id="studio-message-error">Escribe tu mensaje.</p>
+      </div>
+
+      <!-- Campo trampa para bots: fuera de pantalla y fuera del orden de tabulación. -->
+      <label class="field--trap" aria-hidden="true">
+        No llenar
+        <input name="website" tabindex="-1" autocomplete="off" />
+      </label>
+    </fieldset>
+
+    <div class="contact-form__footer">
+      <ConsentField id="studio-privacy" />
+
+      <p class="contact-form__status" role="status"></p>
+      <button class="send cta-shift" type="submit">
+        <span class="send__label cta-shift__inner">
+          <span class="cta-shift__label">Enviar</span>
+          <span class="cta-shift__arrow" aria-hidden="true">→</span>
+        </span>
+        <span class="send__spinner" aria-hidden="true"></span>
+        <svg class="send__check" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"></path>
+        </svg>
+      </button>
+    </div>
+  </form>
+  <!-- Antes de pintar: sin esto se vería el formulario completo y luego se
+       plegaría a un campo, moviendo la página. -->
+  <script is:inline>
+    document.querySelector('.contact-form--studio').dataset.stepper = '';
+  </script>
+</section>
+
+<script>
+  import { enhanceContactForm } from '../scripts/contact-form.js';
+
+  const form = document.querySelector<HTMLFormElement>('.contact-form--studio');
+  if (form) {
+    const { reset } = enhanceContactForm(form);
+    // Como en /cotizar: la palomita se ve unos segundos y el formulario se
+    // reinicia, conservando el aviso de enviado.
+    form.addEventListener('contact:sent', () => {
+      setTimeout(() => reset({ keepNotice: true }), 4000);
+    });
+  }
+</script>

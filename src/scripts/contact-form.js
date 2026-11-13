@@ -3,6 +3,7 @@
 // mensaje final. Lo importan las islas ContactDialog.astro y ContactPage.astro.
 
 import { enhanceSelect } from './flying-select.js';
+import { enhanceSteps } from './form-steps.js';
 
 const MIN_LOADING_MS = 2000;
 const CONTACT_EMAIL = 'hola@galena.agency';
@@ -44,7 +45,9 @@ export function enhanceContactForm(form) {
   const syncInvalid = (control) => {
     const shown =
       !control.validity.valid &&
-      (control.matches(':user-invalid') || 'checked' in form.dataset);
+      (control.matches(':user-invalid') ||
+        'checked' in form.dataset ||
+        control.closest('.is-checked'));
     if (shown) {
       control.setAttribute('aria-invalid', 'true');
       if (control.dataset.errorId) {
@@ -64,6 +67,8 @@ export function enhanceContactForm(form) {
     const blank = control.value.length > 0 && control.value.trim() === '';
     control.setCustomValidity(blank ? 'Solo espacios' : '');
   };
+
+  const { showInvalid } = enhanceSteps(form, { checkBlank, syncInvalid });
 
   const syncAll = () => controls.forEach(syncInvalid);
   // Los eventos también llegan desde enlaces y botones; solo cuentan campos.
@@ -120,6 +125,7 @@ export function enhanceContactForm(form) {
     if (!form.checkValidity()) {
       form.dataset.checked = '';
       syncAll();
+      showInvalid();
       form.querySelector(':is(input, select, textarea):invalid')?.focus();
       return;
     }

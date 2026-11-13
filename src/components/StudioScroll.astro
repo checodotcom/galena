@@ -1,0 +1,281 @@
+---
+// Escenas de /estudios (dirección B): la bola del inicio se agranda hasta ser
+// la escena tinta, y de un punto hueso de esa escena nace la escena hueso. Es
+// una isla de esa página; la técnica es la de ScrollZoom (progreso 0→1 con
+// lerp, clip-path circular, crecimiento geométrico), pero sin nada atado al
+// home.
+//
+// - La pista (.studio) solo da recorrido de scroll; el escenario
+//   (.studio__stage) es sticky y las tres escenas van apiladas dentro.
+// - Cada escena es una sección completa: el círculo recorta fondo y contenido
+//   a la vez, así que no hay capas aparte.
+// - Sin JS, con movimiento reducido o en pantallas muy bajas son tres
+//   secciones normales, una tras otra. Todo el contenido está siempre en el DOM.
+---
+
+<!-- Antes de pintar la pista: decide si el CSS de escenas aplica (misma
+     consulta que la del script de abajo), para que no haya salto de layout. -->
+<script is:inline>
+  if (matchMedia('(min-height: 560px) and (prefers-reduced-motion: no-preference)').matches) {
+    document.documentElement.dataset.studio = '';
+  }
+</script>
+
+<script>
+  const QUERY = '(min-height: 560px) and (prefers-reduced-motion: no-preference)';
+  // Tramos del progreso (0→1 sobre toda la pista). Cada cruce arranca justo
+  // donde termina la meseta anterior; al final queda un respiro corto.
+  const T1 = [0, 0.4]; // Inicio → escena tinta
+  const T2 = [0.52, 0.92]; // Escena tinta → escena hueso
+  const HOLD = { hero: 0, ink: 0.46, bone: 0.97 }; // centro de cada meseta
+  // Lerp por cuadro a 60fps (menor = más inercia). En táctil el dedo ya trae
+  // su propia inercia.
+  const EASE = matchMedia('(hover: none)').matches ? 0.3 : 0.085;
+
+  const root = document.documentElement;
+  const track = document.querySelector<HTMLElement>('.studio');
+  const stage = track?.querySelector<HTMLElement>('.studio__stage');
+  const hero = stage?.querySelector<HTMLElement>('.studio-hero');
+  const ink = stage?.querySelector<HTMLElement>('.studio-scene--ink');
+  const bone = stage?.querySelector<HTMLElement>('.studio-scene--bone');
+  // La bola del inicio y el punto hueso de la escena tinta: de cada una nace
+  // el siguiente círculo.
+  const dot1 = hero?.querySelector<HTMLElement>('.studio-hero__dot');
+  const dot2 = ink?.querySelector<HTMLElement>('.studio-scene__dot');
+  const header = document.querySelector<HTMLElement>('.site-header');
+
+  if (track && stage && hero && ink && bone && dot1 && dot2 && header) {
+    const mq = matchMedia(QUERY);
+    const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const map = (v: number, a: number, b: number, c: number, d: number) => c + (d - c) * clamp((v - a) / (b - a));
+    // Entra y sale suave (smoothstep): arranque y llegada sin tirones.
+    const soft = (t: number) => t * t * (3 - 2 * t);
+    const mapSoft = (v: number, a: number, b: number, c: number, d: number) =>
+      c + (d - c) * soft(clamp((v - a) / (b - a)));
+
+    let running = false;
+    let raf = 0;
+    let current = 0;
+    let target = 0;
+    let max = 1;
+    let last = 0;
+    let tone = '';
+    let resizeTimer = 0;
+    let lastW = 0;
+    let lastH = 0;
+
+    // Centro y diámetro de cada círculo de origen, en coordenadas del
+    // escenario, y el radio que cada uno necesita para cubrirlo todo o solo
+    // la franja del header.
+    let c1 = { cx: 0, cy: 0 };
+    let c2 = { cx: 0, cy: 0 };
+    let d1 = 64;
+    let d2 = 64;
+    let S1 = 40;
+    let S2 = 40;
+    let need1 = 1000;
+    let need2 = 1000;
+
+    // Escala con la que un círculo de diámetro d, centrado en (cx, cy), cubre
+    // todo el escenario (la esquina más lejana manda).
+    const coverScale = (cx: number, cy: number, d: number) => {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      const far = Math.max(Math.hypot(cx, cy), Math.hypot(w - cx, cy), Math.hypot(cx, h - cy), Math.hypot(w - cx, h - cy));
+      return (far / (d / 2)) * 1.05;
+    };
+
+    // Radio que cubre toda la franja del header (la esquina más lejana manda).
+    const stripNeed = (cx: number, cy: number) => {
+      const w = stage.clientWidth;
+      const h = header.offsetHeight;
+      return Math.hypot(Math.max(cx, w - cx), Math.max(cy, Math.abs(cy - h)));
+    };
+
+    // Centro de un elemento en coordenadas del escenario, sin el transform de
+    // su escena (las escenas se miden en reposo).
+    const centerOf = (el: HTMLElement, scene: HTMLElement) => {
+      const prev = scene.style.transform;
+      scene.style.transform = 'none';
+      const s = stage.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      scene.style.transform = prev;
+      return { cx: r.left - s.left + r.width / 2, cy: r.top - s.top + r.height / 2, d: r.width };
+    };
+
+    const circle = (r: number, c: { cx: number; cy: number }) =>
+      `circle(${Math.max(0, r).toFixed(1)}px at ${c.cx.toFixed(1)}px ${c.cy.toFixed(1)}px)`;
+
+    const measure = () => {
+      const m1 = centerOf(dot1, hero);
+      c1 = { cx: m1.cx, cy: m1.cy };
+      d1 = m1.d;
+      hero.style.transformOrigin = `${m1.cx}px ${m1.cy}px`;
+      S1 = coverScale(m1.cx, m1.cy, m1.d);
+      need1 = stripNeed(m1.cx, m1.cy);
+
+      const m2 = centerOf(dot2, ink);
+      c2 = { cx: m2.cx, cy: m2.cy };
+      d2 = m2.d;
+      S2 = coverScale(m2.cx, m2.cy, m2.d);
+      need2 = stripNeed(m2.cx, m2.cy);
+    };
+
+    const readTarget = () => {
+      // El alto del escenario (100lvh) no cambia cuando la barra de Safari
+      // aparece o se esconde; innerHeight sí, y movería el progreso.
+      max = Math.max(1, track.offsetHeight - stage.offsetHeight);
+      target = clamp(-track.getBoundingClientRect().top / max);
+    };
+
+    // Tono del header mientras dura el zoom ('' = el que ponga HeaderTone).
+    // Las escenas con pointer-events: none no cuentan para elementFromPoint,
+    // por eso el tono se calcula aquí con la geometría.
+    const setTone = (next: string) => {
+      if (next === tone) return;
+      tone = next;
+      if (next) root.dataset.toneOverride = next;
+      else delete root.dataset.toneOverride;
+      dispatchEvent(new Event('tone-override'));
+    };
+
+    const render = (p: number) => {
+      const u = map(p, T1[0], T1[1], 0, 1);
+      const v = map(p, T2[0], T2[1], 0, 1);
+
+      // Inicio: el texto se aleja y se desvanece mientras la bola crece.
+      hero.style.opacity = String(1 - mapSoft(u, 0.1, 0.6, 0, 1));
+      hero.style.transform = u > 0 ? `scale(${1 + 0.6 * soft(u)})` : '';
+
+      // Crecimiento geométrico (multiplica a ritmo constante): un zoom se
+      // percibe parejo desde el primer pixel de scroll. Cubre con un 20% de
+      // margen de scroll para que el contenido entre sobre el fondo ya sólido.
+      const r1 = (d1 / 2) * Math.pow(S1, clamp(u / 0.8));
+      ink.style.clipPath = circle(r1, c1);
+      ink.style.setProperty('--c', String(mapSoft(u, 0.6, 0.95, 0, 1)));
+
+      // Escena hueso: nace del punto hueso de la tinta, del mismo tamaño, así
+      // que al empezar no se nota el cambio.
+      const r2 = (d2 / 2) * Math.pow(S2, clamp(v / 0.8));
+      bone.style.opacity = v > 0 ? '1' : '0';
+      bone.style.clipPath = circle(r2, c2);
+      bone.style.setProperty('--c', String(mapSoft(v, 0.55, 0.95, 0, 1)));
+
+      // Header en tinta mientras el círculo tinta cubre su franja; en hueso
+      // cuando la hueso la cubre. Al final se devuelve a HeaderTone para que
+      // el footer (plata) lo tome sin desfase.
+      const coveredInk = r1 >= 0.9 * need1;
+      const coveredBone = v > 0 && r2 >= 0.9 * need2;
+      setTone(u === 0 || v >= 0.98 ? '' : coveredBone ? 'bone' : coveredInk ? 'ink' : 'silver');
+
+      // Solo la escena que se ve (la de más opacidad, si pasa de la mitad)
+      // recibe clics: nunca un botón invisible.
+      const levels: [HTMLElement, number][] = [
+        [hero, 1 - mapSoft(u, 0.1, 0.6, 0, 1)],
+        [ink, mapSoft(u, 0.6, 0.95, 0, 1) * (1 - mapSoft(v, 0.5, 0.95, 0, 1))],
+        [bone, mapSoft(v, 0.55, 0.95, 0, 1)],
+      ];
+      const top = levels.reduce((a, b) => (b[1] > a[1] ? b : a));
+      for (const [scene, level] of levels) {
+        scene.style.pointerEvents = scene === top[0] && level >= 0.5 ? 'auto' : 'none';
+      }
+    };
+
+    const frame = (now: number) => {
+      // El factor se ajusta al tiempo real entre cuadros: la inercia es la
+      // misma a 60 y a 120Hz.
+      const dt = last ? Math.min(now - last, 50) : 16.67;
+      last = now;
+      current += (target - current) * (1 - Math.pow(1 - EASE, dt / 16.67));
+      if (Math.abs(target - current) < 0.0002) {
+        current = target;
+        raf = 0;
+        last = 0;
+      } else {
+        raf = requestAnimationFrame(frame);
+      }
+      render(current);
+    };
+
+    // El scroll solo marca el objetivo; un único bucle rAF escribe el DOM y
+    // se detiene en reposo.
+    const onScroll = () => {
+      readTarget();
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    const remeasure = () => {
+      if (!running) return;
+      lastW = innerWidth;
+      lastH = innerHeight;
+      readTarget();
+      measure();
+      current = target;
+      render(current);
+    };
+
+    const onResize = () => {
+      // En el teléfono, la barra del navegador cambia el alto al hacer
+      // scroll: eso no es un cambio de tamaño real, no se vuelve a medir.
+      if (innerWidth === lastW && Math.abs(innerHeight - lastH) < 160) {
+        onScroll();
+        return;
+      }
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        // Al cambiar el tamaño, el scroll se conserva en píxeles pero la
+        // pista cambia de alto: se guarda el progreso y se vuelve a él.
+        const keep = current;
+        remeasure();
+        if (!running) return;
+        const trackTop = track.getBoundingClientRect().top + scrollY;
+        scrollTo({ top: trackTop + keep * max, behavior: 'instant' });
+        readTarget();
+        current = target;
+        render(current);
+      }, 150);
+    };
+
+    // Con el foco en una escena que no está en su meseta (Tab), el scroll
+    // va hasta ella.
+    const onFocusIn = (event: FocusEvent) => {
+      const scene = (event.target as Element).closest<HTMLElement>('.studio-hero, .studio-scene');
+      if (!scene || scene.style.pointerEvents === 'auto') return;
+      const key = scene === hero ? 'hero' : scene === ink ? 'ink' : 'bone';
+      const top = track.getBoundingClientRect().top + scrollY;
+      scrollTo({ top: top + HOLD[key] * max, behavior: 'instant' });
+    };
+
+    const start = () => {
+      if (running) return;
+      running = true;
+      root.dataset.studio = '';
+      remeasure();
+      addEventListener('scroll', onScroll, { passive: true });
+      addEventListener('resize', onResize);
+      stage.addEventListener('focusin', onFocusIn);
+      // Las fuentes cambian las medidas del texto.
+      document.fonts?.ready.then(() => running && remeasure());
+    };
+
+    const stop = () => {
+      if (!running) return;
+      running = false;
+      clearTimeout(resizeTimer);
+      cancelAnimationFrame(raf);
+      raf = 0;
+      removeEventListener('scroll', onScroll);
+      removeEventListener('resize', onResize);
+      stage.removeEventListener('focusin', onFocusIn);
+      setTone('');
+      delete root.dataset.studio;
+      for (const el of [hero, ink, bone]) el.removeAttribute('style');
+    };
+
+    // Al cambiar el tamaño o la preferencia de movimiento, el efecto se
+    // enciende o se apaga sin recargar.
+    const sync = () => (mq.matches ? start() : stop());
+    mq.addEventListener('change', sync);
+    sync();
+  }
+</script>

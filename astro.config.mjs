@@ -5,8 +5,9 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://galena.agency',
   integrations: [
-    // /privacidad lleva noindex: no debe aparecer en el sitemap.
-    sitemap({ filter: (page) => !page.includes('/privacidad') }),
+    // El sitio anterior (/pasado/) lleva noindex: no debe aparecer en el
+    // sitemap.
+    sitemap({ filter: (page) => !page.includes('/pasado') }),
   ],
   // Con dos o más páginas conviene un archivo de CSS enlazado y no incrustado:
   // el navegador lo descarga una vez y lo reutiliza en cada navegación en vez

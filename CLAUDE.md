@@ -84,7 +84,7 @@ aprobadas a "cero JS por defecto"; no se agrega otro JS global sin proponerlo.
   (`import.meta.env.PROD`): la cola `dataLayer` se arma de inmediato y
   `gtm.js` se descarga tras el evento `load`. GA4 (`G-90H5X6SS20`) vive
   dentro de GTM, no en el código: no volver a agregar el `gtag` directo o
-  las visitas se duplican. Está declarado en `/privacidad` (secciones 2,
+  las visitas se duplican. Está declarado en `/pasado/privacidad/` (secciones 2,
   3, 4 y 7); cualquier etiqueta nueva que rastree exige actualizar el aviso.
 - `Cursor.astro`: cursor propio solo con mouse. Un punto sigue al mouse
   exacto y un círculo lo alcanza con lerp. El JS solo escribe `--dx/--dy` y
@@ -100,7 +100,7 @@ aprobadas a "cero JS por defecto"; no se agrega otro JS global sin proponerlo.
   `forced-colors`, flecha nativa. En táctil no hay cursor: solo un círculo
   breve (500ms) donde se toca un enlace o botón.
 
-**Escenas con zoom (solo la home).** `ScrollZoom.astro` convierte Hero →
+**Escenas con zoom (solo `/pasado/`).** `ScrollZoom.astro` convierte Hero →
 Por qué Galena → Para quién en tres escenas apiladas dentro de un escenario
 `sticky` (`.zoom` / `.zoom__stage`); el scroll no baja el contenido, avanza
 una cámara.
@@ -177,7 +177,7 @@ páginas.
   `clip` al pausar, para respetar `scrollbar-gutter: stable`.
 - No usar `scroll-behavior: smooth` en CSS: choca con Lenis.
 
-**Datos estructurados:** el home lleva JSON-LD (`ProfessionalService` + `WebSite`) vía la prop `jsonLd` del layout; solo datos verificables. **Caché:** `public/_headers` da un año a `/_astro/*` y `/fonts/*` (las fuentes no llevan hash: renombrar si cambian). Search Console: propiedad de dominio verificada por DNS, con `sitemap-index.xml` enviado.
+**Datos estructurados:** `/pasado/` lleva JSON-LD (`ProfessionalService` + `WebSite`) vía la prop `jsonLd` del layout; solo datos verificables. **Caché:** `public/_headers` da un año a `/_astro/*` y `/fonts/*` (las fuentes no llevan hash: renombrar si cambian). Search Console: propiedad de dominio verificada por DNS, con `sitemap-index.xml` enviado.
 
 **Sitemap:** con `@astrojs/sitemap` (integración oficial, corre en el build,
 cero JS en el cliente). Genera `sitemap-index.xml` a partir de `site` en
@@ -208,7 +208,9 @@ startup. El espacio en blanco es el elemento de diseño principal, no un sobrant
 **Tipografía:** Urbanist, servida localmente en `woff2` desde `/public/fonts`.
 Nunca por CDN ni Google Fonts (bloquea el render y agrega un tercer host).
 Cargar solo los pesos 200 y 400, con `font-display: swap` y `<link rel="preload">`
-para el peso usado en el titular.
+para el peso usado en el titular. Excepción aprobada: Urbanist variable
+(100–900, `urbanist-variable.woff2`, familia aparte `'Urbanist Variable'`)
+solo para "manera" en `/estudios`; el resto del sitio no la descarga.
 
 - Titular: Urbanist 200, tamaño fluido, `letter-spacing: -0.01em`,
   `line-height: 1.1`.
@@ -263,7 +265,24 @@ Resumen de lo construido y de las decisiones ya tomadas. Respétalas salvo que
 se pida cambiarlas.
 
 **Páginas**
-- `/` (home), en este orden: intro con persianas → hero (plata, sin corte con las persianas: título,
+
+Rediseño en curso (desde 2026-11-12): el sitio nuevo servirá para mostrar el
+trabajo de Sergio y que lo contacten (portafolio y `/demos`, info, footer;
+después, propuestas y cotizaciones como páginas web). Mientras tanto:
+
+- `/` (home provisional): solo el logotipo al centro sobre hueso
+  (`.home-mark`), sin header, menú, diálogo de contacto ni footer (prop
+  `chrome={false}` del layout). Indexable; es la única URL del sitemap.
+- El sitio anterior (clínicas) vive completo en `/pasado/`
+  (`src/pages/pasado/`), todo con `noindex` y fuera del sitemap (filtro
+  `/pasado` en `astro.config.mjs`). Sus enlaces internos llevan el prefijo
+  `/pasado/`; el logo del header lleva a `/pasado/` bajo esa ruta y a `/` en
+  el resto. Las rutas viejas (`/planes`, `/cotizar`, `/nosotros`,
+  `/estudios`, `/privacidad`, y las antiguas `/servicios`, `/contacto`,
+  `/galena`) redirigen 301 directo a `/pasado/…/` con el mapa `MOVED` de
+  `worker/index.js`. Lo que sigue describe esas páginas con su ruta anterior.
+
+- `/pasado/` (antes la home), en este orden: intro con persianas → hero (plata, sin corte con las persianas: título,
   apoyo, píldora "Explora nuestros servicios →" a `#servicios` y enlace
   "Ver planes y precios"; a la derecha, o abajo en móvil, una composición de
   líneas finas que parten la zona en cuatro bloques alternados como tablero
@@ -279,7 +298,7 @@ se pida cambiarlas.
   `src/components/`. Hero, Por qué Galena y Para quién son las escenas del
   zoom de scroll (ver "Escenas con zoom"), por eso Para quién va antes de
   Servicios.
-- `/planes` (antes `/servicios`, que redirige 301 en `worker/index.js`):
+- `/pasado/planes/`:
   3 planes (Inicial, Crecimiento, Élite; los nombres también están en los
   selectores de `ContactDialog`/`ContactPage` y en `PLAN_LABELS` del Worker)
   con precios en pesos mexicanos más IVA (números en el arreglo
@@ -289,15 +308,22 @@ se pida cambiarlas.
   mensualidades 2,897 / 4,797 / 8,697; implementaciones 9,197 / 18,397 /
   28,979; WhatsApp Business incluido, sin costo extra), interruptor mensual/anual sin JS (`:has()`),
   carrusel con scroll-snap en móvil.
-- `/cotizar` (antes `/contacto`, que redirige 301 en `worker/index.js`):
+- `/pasado/cotizar/`:
   "Hablemos" + formulario. En el menú y el header se llama "Cotizar".
-- `/nosotros`: título y texto de presentación; indexada y en el sitemap.
-- `/privacidad`: aviso integral redactado (LFPDPPP 2025; describe el
+- `/pasado/nosotros/`: título y texto de presentación.
+- `/pasado/privacidad/`: aviso integral redactado (LFPDPPP 2025; describe el
   formulario y Google Analytics). Responsable: persona física,
   Sergio Herrasti De la Garza. Con `noindex` y fuera del sitemap (filtro en
   `astro.config.mjs`); el enlace del menú sigue activo. Si el sitio agrega analítica,
   newsletter o un CRM, hay que actualizar el aviso y su fecha.
-- `/galena` redirige 301 a `/nosotros` (en `worker/index.js`).
+- `/pasado/estudios/`: borrador de la página para estudios (dirección B del
+  rediseño), con `noindex`, fuera del sitemap y sin enlace en el menú. Inicio
+  plata "Un sitio a tu manera" (la palabra "manera" cambia de grosor con la
+  altura del cursor: `VariableWord.astro`, solo con mouse, regresa a 400 al
+  salir) → escenas tinta y hueso con zoom (`StudioScroll.astro`, misma
+  técnica que el home; textos entre corchetes pendientes de Sergio) →
+  formulario por pasos sin clínica ni plan (`StudioContact.astro`) → footer
+  de marca (logotipo a todo el ancho, prop `footer="brand"` del layout).
 - `404`: Cloudflare la sirve (`not_found_handling` en `wrangler.jsonc`).
   Máquina de escribir con GSAP, dos vueltas y se detiene; es la única página
   que carga GSAP.
@@ -419,6 +445,34 @@ se pida cambiarlas.
   - la lógica de envío en `src/scripts/contact-form.js` (errores con
     `aria-invalid`, animación de Enviar);
   - la casilla obligatoria del aviso de privacidad (`ConsentField.astro`).
+- Formulario por pasos (`src/scripts/form-steps.js`, lo carga
+  `contact-form.js`): un campo a la vez (nombre, correo, clínica, plan,
+  mensaje), con cinco bolitas de avance centradas arriba (vacía: contorno
+  plata de 12px; llena: círculo plata de 8px, sin contorno) y botones
+  circulares en plata con la flecha en tinta (hover: tinta). En el paso 1
+  solo está la de avanzar, al centro; desde el 2 aparece la de regreso, con
+  fundido, y las dos se reparten a los lados del centro (`translate`); en el
+  último paso la de regreso se va a la izquierda y Enviar queda a la derecha; el último paso muestra el aviso de privacidad y Enviar. Cada paso
+  valida solo su campo (`.is-checked`), Enter avanza salvo en el mensaje, y
+  la flecha hacia atrás regresa sin validar. El aviso de error solo sale al
+  intentar avanzar (o enviar) con el campo inválido, nunca por haberlo
+  tocado. El campo va centrado en vertical dentro del paso (el alto mínimo
+  y el centrado van en cada `.field`: el `<fieldset>` no deja centrar con
+  `min-height`), con el texto y el aviso a la izquierda; el aviso reserva su
+  lugar con `visibility: hidden`, así que al aparecer no mueve la línea. El mensaje
+  arranca como una sola línea pegada a la raya (a la misma altura que la de
+  los demás pasos) y crece hacia arriba hasta tres renglones; si escribe más,
+  el texto se recorre dentro del campo, así la raya y la caja no se mueven
+  (cada paso mide `13rem`; el campo usa `field-sizing: content`, sin soporte
+  en Firefox: ahí queda de tres renglones fijos).
+  El aviso de
+  privacidad del último paso sale del flujo bajo la casilla y el pie deja
+  48px entre filas para que, aunque se parta en dos líneas en móvil, no toque
+  a Enviar ni a la flecha. El aviso de privacidad se
+  reserva con `visibility: hidden` y el fieldset tiene `min-height`, para que
+  la caja no cambie de alto entre pasos. Sin etiqueta visible: el placeholder
+  hace de etiqueta y la `<label>` sigue como `sr-only`. Sin JS se ve el formulario completo. En `/cotizar`, un script en
+  línea pone `data-stepper` antes de pintar para evitar el salto.
 - El desplegable de Plan (`src/scripts/flying-select.js`, lo carga
   `contact-form.js`, así que sirve en el diálogo y en `/cotizar`) es un
   combobox propio sobre el `<select>` real, que queda oculto y es el que se
@@ -447,7 +501,7 @@ se pida cambiarlas.
 - Tras enviar: el diálogo se reinicia al cerrarse (un error solo se limpia,
   sin borrar lo escrito); `/cotizar` se reinicia a los 4s y conserva el
   aviso "Mensaje enviado.".
-- Sin JS, el Worker responde con 303 a `/cotizar/#enviado` o `#error`, y el
+- Sin JS, el Worker responde con 303 a `/pasado/cotizar/#enviado` o `#error`, y el
   aviso aparece con `:target`. El Worker exige la casilla de privacidad; el
   destinatario vive en el secreto `CONTACT_TO`.
 

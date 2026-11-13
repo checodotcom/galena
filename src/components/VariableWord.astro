@@ -1,0 +1,89 @@
+---
+// Palabra de grosor variable (/estudios): "manera" pasa de Urbanist 100 a 900
+// según la altura del cursor dentro de su sección (arriba delgada, abajo
+// gruesa). Basada en el componente variable-font-and-cursor de fancy
+// components, reescrita en vanilla y solo con el eje de grosor: Urbanist no
+// tiene eje de inclinación.
+//
+// - Solo con mouse y sin movimiento reducido. En táctil, sin JS o con
+//   movimiento reducido la palabra queda en 400, como el resto del titular.
+// - El JS solo escribe --wght; el CSS (.var-word) lo convierte en grosor.
+// - Al salir el cursor de la sección, la palabra regresa a 400.
+---
+
+<script>
+  const QUERY = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+  const MIN = 100;
+  const MAX = 900;
+  const REST = 400;
+  // Lerp por cuadro a 60fps: sigue al cursor de cerca, sin brincos.
+  const EASE = 0.12;
+
+  const word = document.querySelector<HTMLElement>('.var-word');
+  const area = word?.closest<HTMLElement>('section');
+
+  if (word && area) {
+    const mq = matchMedia(QUERY);
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+    let current = REST;
+    let target = REST;
+    let raf = 0;
+    let last = 0;
+
+    const frame = (now: number) => {
+      // El factor se ajusta al tiempo real entre cuadros (60 o 120Hz).
+      const dt = last ? Math.min(now - last, 50) : 16.67;
+      last = now;
+      current += (target - current) * (1 - Math.pow(1 - EASE, dt / 16.67));
+      if (Math.abs(target - current) < 0.5) {
+        current = target;
+        raf = 0;
+        last = 0;
+      } else {
+        raf = requestAnimationFrame(frame);
+      }
+      word.style.setProperty('--wght', current.toFixed(1));
+    };
+
+    const aim = (value: number) => {
+      target = value;
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    // El rect incluye el transform de la escena (zoom), así que la altura
+    // relativa sigue siendo correcta mientras la sección crece.
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      const r = area.getBoundingClientRect();
+      aim(MIN + (MAX - MIN) * clamp((event.clientY - r.top) / r.height));
+    };
+
+    const onLeave = () => aim(REST);
+
+    let running = false;
+
+    const start = () => {
+      if (running) return;
+      running = true;
+      area.addEventListener('pointermove', onMove);
+      area.addEventListener('pointerleave', onLeave);
+    };
+
+    const stop = () => {
+      if (!running) return;
+      running = false;
+      area.removeEventListener('pointermove', onMove);
+      area.removeEventListener('pointerleave', onLeave);
+      cancelAnimationFrame(raf);
+      raf = 0;
+      last = 0;
+      current = target = REST;
+      word.style.removeProperty('--wght');
+    };
+
+    const sync = () => (mq.matches ? start() : stop());
+    mq.addEventListener('change', sync);
+    sync();
+  }
+</script>

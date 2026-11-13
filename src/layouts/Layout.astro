@@ -17,9 +17,15 @@ interface Props {
   noindex?: boolean;
   // Datos estructurados (schema.org) de la página, si los tiene.
   jsonLd?: Record<string, unknown>;
+  // 'brand': footer con el logotipo a todo el ancho (página /estudios).
+  footer?: 'default' | 'brand';
+  // false: sin header, menú, diálogo de contacto ni footer (home provisional).
+  chrome?: boolean;
 }
 
-const { title, description, noindex = false, jsonLd } = Astro.props;
+const { title, description, noindex = false, jsonLd, footer = 'default', chrome = true } = Astro.props;
+// El sitio anterior vive en /pasado/: su logo lleva a /pasado/, el resto a /.
+const home = Astro.url.pathname.startsWith('/pasado') ? '/pasado/' : '/';
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL('/og-image.png', Astro.site).href;
 const year = new Date().getFullYear();
@@ -108,8 +114,9 @@ const year = new Date().getFullYear();
         </noscript>
       )
     }
+    {chrome && (
     <header class="site-header">
-      <a class="site-header__home" href="/" aria-label="Galena, inicio">
+      <a class="site-header__home" href={home} aria-label="Galena, inicio">
         <img
           class="site-header__logo"
           src="/galena-logo-negro.svg"
@@ -150,18 +157,33 @@ const year = new Date().getFullYear();
         </button>
       </div>
     </header>
+    )}
 
     <main>
       <slot />
     </main>
 
-    <footer class="site-footer" data-header-tone="silver">
-      <a class="site-footer__email" href="mailto:hola@galena.agency">hola@galena.agency</a>
-      <p class="site-footer__legal">© {year} Galena</p>
-    </footer>
+    {
+      !chrome ? null : footer === 'brand' ? (
+        <footer class="site-footer site-footer--brand" data-header-tone="silver">
+          <img
+            class="site-footer__brand"
+            src="/galena-logo-negro.svg"
+            alt="Galena"
+            width="159"
+            height="22"
+          />
+        </footer>
+      ) : (
+        <footer class="site-footer" data-header-tone="silver">
+          <a class="site-footer__email" href="mailto:hola@galena.agency">hola@galena.agency</a>
+          <p class="site-footer__legal">© {year} Galena</p>
+        </footer>
+      )
+    }
 
-    <SiteMenu current={Astro.url.pathname} />
-    <ContactDialog />
+    {chrome && <SiteMenu current={Astro.url.pathname} />}
+    {chrome && <ContactDialog />}
     <SmoothScroll />
     <HeaderTone />
     <Cursor />

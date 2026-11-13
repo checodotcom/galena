@@ -15,6 +15,17 @@
   font-display: swap;
 }
 
+/* Urbanist variable (100–900): solo la usa "manera" en /estudios
+   (.var-word), así que el resto del sitio nunca la descarga. Familia aparte
+   para no reemplazar los dos pesos fijos de todo lo demás. */
+@font-face {
+  font-family: 'Urbanist Variable';
+  src: url('/fonts/urbanist-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bone: #e4dfd6;
   --silver: #c4c0b9;
@@ -2173,6 +2184,25 @@ html[data-reveal] [data-reveal-group]:not([data-revealed]) > * {
   }
 }
 
+/* ---------- Home provisional (solo el logotipo al centro) ---------- */
+
+.home-mark {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--gutter);
+}
+
+.home-mark__title {
+  margin: 0;
+  line-height: 0;
+}
+
+.home-mark__title img {
+  width: clamp(10rem, 36vw, 26rem);
+  height: auto;
+}
+
 /* ---------- Páginas en construcción (/nosotros, /privacidad) ---------- */
 
 main {
@@ -3068,6 +3098,182 @@ main {
   margin: 0;
 }
 
+/* Footer de marca (/estudios): el logotipo a todo el ancho de la columna.
+   Es el SVG tal cual, sin recolorear ni deformar; el aire de arriba y abajo
+   respeta el área de protección (la altura de la "G" es ~un tercio del
+   ancho del logo a este tamaño). */
+.site-footer--brand {
+  display: block;
+  padding: var(--space-8) var(--gutter);
+  border-top: 0;
+}
+
+.site-footer__brand {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- /estudios: escenas con zoom ----------
+   Sin el efecto (sin JS, movimiento reducido o pantalla muy baja) son tres
+   secciones normales, una tras otra. Con html[data-studio] (lo marca un
+   script en línea antes de pintar) se apilan en un escenario sticky y
+   StudioScroll.astro las recorta con un círculo que crece con el scroll. */
+
+.studio {
+  --studio-dot: clamp(40px, 6vw, 88px);
+}
+
+.studio-hero,
+.studio-scene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-height: 100svh;
+  padding: var(--header-clearance) var(--gutter) var(--space-8);
+}
+
+.studio-hero {
+  background-color: var(--silver);
+  overflow: hidden;
+}
+
+.studio-scene--ink {
+  background-color: var(--ink);
+  color: var(--bone);
+}
+
+.studio-scene--bone {
+  background-color: var(--bone);
+}
+
+.studio-scene__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  opacity: var(--c, 1);
+}
+
+/* Solo dos tamaños de letra en la página: el titular enorme y el texto
+   pequeño. Urbanist 400 apretada: el 200 se ve frágil a esta escala. */
+.studio-hero__title,
+.studio-scene__title {
+  margin: 0;
+  font-size: clamp(3rem, min(13vw, 26svh), 12rem);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+}
+
+.studio-hero__support,
+.studio-scene__text {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1.25rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.studio-scene__eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.studio-scene--ink .studio-scene__text {
+  color: var(--bone-soft);
+}
+
+/* La bola del inicio (tinta) y el punto de la escena tinta (hueso): de cada
+   una nace el siguiente círculo. */
+.studio-hero__dot,
+.studio-scene__dot {
+  position: absolute;
+  width: var(--studio-dot);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+
+.studio-hero__dot {
+  left: 72%;
+  top: 34%;
+  background-color: var(--ink);
+}
+
+.studio-scene__dot {
+  left: 28%;
+  top: 32%;
+  background-color: var(--bone);
+  opacity: var(--c, 1);
+}
+
+/* "manera": su grosor sigue al cursor (VariableWord.astro escribe --wght).
+   Mientras carga la variable, o sin JS, se ve con Urbanist 400 fija: el
+   mismo aspecto que el resto del titular, sin brinco al llegar la fuente. */
+.var-word {
+  font-family: 'Urbanist Variable', 'Urbanist', system-ui, sans-serif;
+  font-weight: var(--wght, 400);
+}
+
+/* Formulario de /estudios, después de las escenas: sigue el hueso de la
+   última, sin corte. */
+.studio-contact {
+  padding: var(--section-pad) var(--gutter);
+  background-color: var(--bone);
+}
+
+.studio-contact .contact-form {
+  max-width: 56rem;
+}
+
+html[data-studio] .studio {
+  height: 400svh;
+}
+
+html[data-studio] .studio__stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+  background-color: var(--silver);
+}
+
+html[data-studio] .studio__stage > section {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  /* El escenario mide 100lvh: el contenido se sube lo que la barra de Safari
+     le quite al alto visible (lvh - svh). */
+  padding-bottom: calc(var(--space-8) + 100lvh - 100svh);
+}
+
+/* Antes de que corra el script, las escenas están cerradas: se ve el inicio. */
+html[data-studio] .studio-scene {
+  clip-path: circle(0 at 50% 50%);
+  pointer-events: none;
+}
+
+html[data-studio] .studio-scene--bone {
+  opacity: 0;
+}
+
+@media (min-width: 1024px) {
+  .studio-hero__dot {
+    left: 76%;
+    top: 40%;
+  }
+
+  .studio-scene__dot {
+    left: 24%;
+    top: 36%;
+  }
+}
+
 /* ---------- Diálogo de contacto ---------- */
 
 html:has(dialog[open]) {
@@ -3424,6 +3630,257 @@ textarea.field__input {
 
 .contact-dialog__close:active {
   background-color: var(--hairline);
+}
+
+/* Formulario por pasos (src/scripts/form-steps.js): un campo a la vez.
+   data-step lo pone la isla; data-stepper, en /cotizar, un script en línea
+   antes de pintar. Sin JS no aplica nada de esto y se ve el formulario
+   completo. */
+.contact-form--line:is([data-stepper], [data-step]) .contact-form__fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Cada paso mide lo mismo (la caja no brinca, y el desplegable de Plan
+   cabe) y su campo va centrado en vertical. El alto va en el campo y no en
+   el <fieldset>: su caja interior no crece con min-height ni deja centrar. */
+.contact-form--line:is([data-stepper], [data-step]) .contact-form__fields > .field {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* Alto de todos los pasos: cabe el mensaje con tres renglones sin que la
+     caja crezca. */
+  min-height: 13rem;
+}
+
+/* El mensaje: arranca como una línea pegada a la raya del campo y, al pasar
+   a otro renglón, crece hacia arriba (la raya no se mueve). La raya queda a
+   la misma altura que la de los demás pasos: la caja termina en ella más lo
+   que ocupa el aviso (8px + una línea) y el relleno de abajo. */
+.contact-form--line:is([data-stepper], [data-step]) .contact-form__fields > .field:has(textarea) {
+  justify-content: flex-end;
+  padding-bottom: 3.25rem;
+}
+
+.contact-form--line:is([data-stepper], [data-step]) textarea.field__input {
+  min-height: calc(1lh + 2 * var(--space-1) + 1px);
+  /* Tres renglones; si escribe más, el texto se recorre dentro del campo. */
+  max-height: calc(3lh + 2 * var(--space-1) + 1px);
+  font-size: clamp(1rem, 2.4vw, 1.125rem);
+}
+
+/* Lo que ocupa el aviso (margen + una línea), arriba: así la línea del
+   campo queda en el centro aunque el aviso esté reservado abajo. Los
+   campos sin aviso (clínica, plan) no lo necesitan. */
+.contact-form--line:is([data-stepper], [data-step]) .contact-form__fields > .field:has(.field__error) {
+  padding-top: calc(var(--space-1) + 1.3125rem);
+}
+
+/* El aviso conserva su sitio aunque no se vea: al aparecer no mueve nada. */
+.contact-form--line:is([data-stepper], [data-step]) .contact-form__fields .field__error {
+  position: static;
+  display: block;
+  /* La separación con la línea la da el gap del campo (8px). */
+  margin-top: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  visibility: hidden;
+}
+
+.contact-form--line[data-stepper]:not([data-step]) .contact-form__fields > .field:not(:first-child),
+.contact-form--line[data-step] .contact-form__fields > .field:not(.is-current) {
+  display: none;
+}
+
+.contact-form--line:is([data-stepper], [data-step]) .field__input {
+  font-size: clamp(1.25rem, 3vw, 1.5rem);
+  font-weight: 200;
+}
+
+/* El aviso de un paso solo sale cuando se intenta avanzar (o enviar) con el
+   campo inválido, nunca por haberlo tocado: :user-invalid se queda fuera. */
+.contact-form--line:is([data-stepper], [data-step]) .field:not(.is-checked) .field__input:user-invalid {
+  border-color: var(--ink-line);
+}
+
+.contact-form--line:is([data-stepper], [data-step]) .field.is-checked:has(.field__input:invalid) .field__error,
+.contact-form--line:is([data-stepper], [data-step])[data-checked] .field:has(.field__input:invalid) .field__error {
+  visibility: visible;
+}
+
+.field.is-checked .field__input:invalid {
+  border-color: var(--ink);
+}
+
+.contact-form--line:is([data-stepper], [data-step]):not([data-step-last]) .send {
+  display: none;
+}
+
+.contact-form--line:is([data-stepper], [data-step]):not([data-step-last]) .consent-field {
+  visibility: hidden;
+}
+
+.contact-form--line[data-step-last] .steps__btn--next,
+.contact-form:is([data-state='sending'], [data-state='sent']) .steps__btn--back {
+  display: none;
+}
+
+.steps__progress {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* Vacía: solo el contorno, en el color del footer (plata). Llena: el
+   contorno se va y entra un círculo de tinta un poco más chico (8px de 12). */
+.steps__dot {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--silver);
+  border-radius: 50%;
+  transition: border-color 300ms var(--ease-out);
+}
+
+.steps__dot::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  background-color: var(--silver);
+  scale: 0;
+  transition: scale 300ms var(--ease-out);
+}
+
+.steps__dot.is-done {
+  border-color: transparent;
+}
+
+.steps__dot.is-done::after {
+  scale: 1;
+}
+
+.contact-form--line .consent-field .field__error {
+  right: 0;
+  margin-top: var(--space-1);
+}
+
+/* Entre la casilla y los botones cabe el aviso de privacidad (sale del
+   flujo, justo bajo la casilla), aunque en móvil se parta en dos líneas,
+   sin tocar a Enviar ni a la flecha. */
+.contact-form--line:is([data-stepper], [data-step]) .contact-form__footer {
+  row-gap: var(--space-6);
+}
+
+/* Hasta el último paso, la flecha de avanzar va centrada. */
+.contact-form--line:is([data-stepper], [data-step]):not([data-step-last]) .contact-form__footer {
+  justify-content: center;
+}
+
+.steps__btn {
+  --offset: calc((56px + var(--space-2)) / 2);
+
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--silver);
+  border-radius: 50%;
+  background-color: var(--silver);
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    opacity 400ms var(--ease-out),
+    translate 500ms var(--ease-in-out),
+    left 500ms var(--ease-in-out),
+    margin-left 500ms var(--ease-in-out);
+}
+
+.steps__btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.steps__btn--back svg {
+  rotate: 180deg;
+}
+
+/* Paso 1: solo la flecha de avanzar, al centro. Desde el 2, la de regreso
+   aparece al centro y las dos se reparten a los lados. En el último paso la
+   de regreso se va a la izquierda, a la fila de Enviar. */
+.steps__btn--back {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  margin-left: -28px;
+  opacity: 0;
+  visibility: hidden;
+  /* visibility espera a que termine el fundido al ocultarse. */
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    opacity 400ms var(--ease-out),
+    translate 500ms var(--ease-in-out),
+    left 500ms var(--ease-in-out),
+    margin-left 500ms var(--ease-in-out),
+    visibility 0s linear 400ms;
+}
+
+.contact-form--line[data-step]:not([data-step='0']) .steps__btn--back {
+  opacity: 1;
+  visibility: visible;
+  translate: calc(-1 * var(--offset)) 0;
+  transition-delay: 0s;
+}
+
+.contact-form--line[data-step]:not([data-step='0']):not([data-step-last]) .steps__btn--next {
+  translate: var(--offset) 0;
+}
+
+.contact-form--line[data-step]:not([data-step='0'])[data-step-last] .steps__btn--back {
+  left: 0;
+  margin-left: 0;
+  translate: 0 0;
+}
+
+.steps__btn--next:active,
+.steps__btn--back:active {
+  border-color: var(--ink);
+  background-color: var(--ink);
+  color: var(--bone);
+}
+
+@media (hover: hover) {
+  .steps__btn--next:hover,
+  .steps__btn--back:hover {
+    border-color: var(--ink);
+    background-color: var(--ink);
+    color: var(--bone);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contact-form[data-step] .field.is-current {
+    animation: step-in 300ms var(--ease-out);
+  }
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: var(--space-2) 0;
+  }
 }
 
 .contact-form:is([data-state='sending'], [data-state='sent']) .send {
@@ -4456,7 +4913,7 @@ body:has(.site-menu[open]) .site-header__home {
      planes, Enviar, el botón dividido): el círculo no crece, porque los
      volvería a invertir y el texto quedaría partido en dos tonos. Solo
      queda el punto, claro para verse sobre el relleno oscuro. */
-  body:has(:is(.contact, .menu-button, .plan-cta, .send, .cta-split):hover) .cursor__fill {
+  body:has(:is(.contact, .menu-button, .plan-cta, .send, .steps__btn, .cta-split):hover) .cursor__fill {
     scale: 0;
   }
 
@@ -4596,6 +5053,8 @@ body:has(.site-menu[open]) .site-header__home {
   .period__track,
   .period__track::before,
   .contact-dialog__close,
+  .steps__btn,
+  .steps__dot,
   .send,
   .send__label,
   .send__spinner,

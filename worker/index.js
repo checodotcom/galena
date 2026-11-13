@@ -9,22 +9,25 @@ const PLAN_LABELS = { '01': '01 Inicial', '02': '02 Crecimiento', '03': '03 Éli
 // Sin espacios, saltos de línea ni < > ": seguro para usarlo en Reply-To.
 const EMAIL_PATTERN = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
+const MOVED = {
+  '/planes': '/pasado/planes/',
+  '/cotizar': '/pasado/cotizar/',
+  '/nosotros': '/pasado/nosotros/',
+  '/estudios': '/pasado/estudios/',
+  '/privacidad': '/pasado/privacidad/',
+  '/servicios': '/pasado/planes/',
+  '/contacto': '/pasado/cotizar/',
+  '/galena': '/pasado/nosotros/',
+};
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/contact') return handleContact(request, env);
-    // La página de la agencia se llamaba /galena; ahora es /nosotros.
-    if (pathname === '/galena' || pathname === '/galena/') {
-      return Response.redirect(new URL('/nosotros/', request.url), 301);
-    }
-    // La página del formulario se llamaba /contacto.
-    if (pathname === '/contacto' || pathname === '/contacto/') {
-      return Response.redirect(new URL('/cotizar/', request.url), 301);
-    }
-    // La página de planes se llamaba /servicios.
-    if (pathname === '/servicios' || pathname === '/servicios/') {
-      return Response.redirect(new URL('/planes/', request.url), 301);
-    }
+    // El sitio anterior se movió a /pasado/. Las rutas viejas (y las que ya
+    // redirigían: /galena, /contacto, /servicios) van directo a su destino.
+    const target = MOVED[pathname.replace(/\/$/, '')];
+    if (target) return Response.redirect(new URL(target, request.url), 301);
     return env.ASSETS.fetch(request);
   },
 };
@@ -35,13 +38,13 @@ async function handleContact(request, env) {
   }
 
   // La isla pide JSON. Un envío sin JS (formulario nativo) vuelve a
-  // /cotizar/ con #enviado o #error: la página muestra el aviso con :target,
+  // /pasado/cotizar/ con #enviado o #error: la página muestra el aviso con :target,
   // sin JS.
   const wantsJson = request.headers.get('Accept')?.includes('application/json');
   const reply = (ok, status) =>
     wantsJson
       ? Response.json({ ok }, { status })
-      : Response.redirect(new URL(ok ? '/cotizar/#enviado' : '/cotizar/#error', request.url), 303);
+      : Response.redirect(new URL(ok ? '/pasado/cotizar/#enviado' : '/pasado/cotizar/#error', request.url), 303);
 
   let data;
   try {

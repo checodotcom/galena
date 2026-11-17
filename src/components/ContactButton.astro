@@ -1,0 +1,61 @@
+---
+// Botón "Contacto" de la home: píldora de vidrio que abre el popup
+// (HomeContact.astro) con <button commandfor> + <dialog>, sin JS.
+// La aparición es CSS puro (círculo → píldora → texto). La isla solo escribe
+// --mx, --my y --glow para el brillo que sigue al cursor (solo con mouse).
+interface Props {
+  label?: string;
+  target?: string;
+}
+
+const { label = 'Contacto', target = 'contact-home' } = Astro.props;
+---
+
+<button class="glass-btn" type="button" commandfor={target} command="show-modal">
+  <span class="glass-btn__text">
+    <span class="glass-btn__label">{label}</span>
+    <span class="glass-btn__label glass-btn__label--copy" aria-hidden="true">{label}</span>
+  </span>
+</button>
+
+<script>
+  // Con mouse: el brillo se enciende por proximidad (hasta RANGE px fuera del
+  // botón) e ilumina el borde más cercano. Táctil y movimiento reducido: nada.
+  const RANGE = 80;
+  const button = document.querySelector<HTMLElement>('.glass-btn');
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (button && mouse.matches && !calm.matches) {
+    let x = 0;
+    let y = 0;
+    let frame = 0;
+
+    const paint = () => {
+      frame = 0;
+      const box = button.getBoundingClientRect();
+      const dx = Math.max(box.left - x, 0, x - box.right);
+      const dy = Math.max(box.top - y, 0, y - box.bottom);
+      const near = Math.max(0, 1 - Math.hypot(dx, dy) / RANGE);
+      button.style.setProperty('--mx', `${x - box.left}px`);
+      button.style.setProperty('--my', `${y - box.top}px`);
+      button.style.setProperty('--glow', near.toFixed(3));
+    };
+
+    document.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType !== 'mouse') return;
+        x = event.clientX;
+        y = event.clientY;
+        if (!frame) frame = requestAnimationFrame(paint);
+      },
+      { passive: true },
+    );
+
+    // Al salir de la ventana el brillo se apaga.
+    document.documentElement.addEventListener('pointerleave', () => {
+      button.style.setProperty('--glow', '0');
+    });
+  }
+</script>

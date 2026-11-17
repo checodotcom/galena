@@ -1,0 +1,155 @@
+---
+// Popup de contacto de la home: nombre, correo y mensaje, y llega al correo
+// de Galena. Abrir y cerrar es HTML de la plataforma (<dialog> + commandfor,
+// closedby="any"). Reutiliza el estilo y la lógica de ContactDialog
+// (contact-form.js), sin clínica, plan ni casilla de privacidad (el Worker la
+// exige solo si el envío no trae from=home). Sin JS, el Worker responde con
+// 303 a /#enviado o /#error y el aviso de la página sale con :target.
+// La home no lleva ContactDialog (Layout con chrome={false}), así que los
+// respaldos para navegadores sin commandfor/closedby viven aquí.
+// Mismo patrón que EMAIL_PATTERN en worker/index.js.
+const EMAIL_PATTERN = '[^\\s@<>"]+@[^\\s@<>"]+\\.[^\\s@<>"]+';
+---
+
+<dialog
+  id="contact-home"
+  class="contact-dialog"
+  aria-labelledby="contact-home-title"
+  closedby="any"
+  data-lenis-prevent
+>
+  <form
+    class="contact-form contact-form--line"
+    action="/api/contact"
+    method="post"
+    data-state="idle"
+    data-sent-note=""
+  >
+    <button
+      class="contact-dialog__close"
+      type="button"
+      commandfor="contact-home"
+      command="close"
+      aria-label="Cerrar"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+
+    <h2 class="section-title contact-dialog__title" id="contact-home-title">Contacto</h2>
+
+    <input type="hidden" name="from" value="home" />
+
+    <fieldset class="contact-form__fields">
+      <div class="field">
+        <label class="sr-only" for="home-name">Nombre</label>
+        <input
+          class="field__input"
+          id="home-name"
+          name="name"
+          autocomplete="name"
+          maxlength="120"
+          placeholder="Tu nombre"
+          aria-describedby="home-name-error"
+          autofocus
+          required
+        />
+        <p class="field__error" id="home-name-error">Ingresa tu nombre.</p>
+      </div>
+
+      <div class="field">
+        <label class="sr-only" for="home-email">Correo</label>
+        <input
+          class="field__input"
+          id="home-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          pattern={EMAIL_PATTERN}
+          maxlength="200"
+          placeholder="Tu correo"
+          aria-describedby="home-email-error"
+          required
+        />
+        <p class="field__error" id="home-email-error">Escribe un correo válido.</p>
+      </div>
+
+      <div class="field field--full">
+        <label class="sr-only" for="home-message">Mensaje</label>
+        <textarea
+          class="field__input"
+          id="home-message"
+          name="message"
+          rows="3"
+          maxlength="5000"
+          placeholder="Tu mensaje"
+          aria-describedby="home-message-error"
+          required></textarea>
+        <p class="field__error" id="home-message-error">Escribe tu mensaje.</p>
+      </div>
+
+      <!-- Campo trampa para bots: fuera de pantalla y fuera del orden de tabulación. -->
+      <label class="field--trap" aria-hidden="true">
+        No llenar
+        <input name="website" tabindex="-1" autocomplete="off" />
+      </label>
+    </fieldset>
+
+    <div class="contact-form__footer">
+      <p class="contact-form__status" role="status"></p>
+      <button class="send cta-shift" type="submit">
+        <span class="send__label cta-shift__inner">
+          <span class="cta-shift__label">Enviar</span>
+          <span class="cta-shift__arrow" aria-hidden="true">→</span>
+        </span>
+        <span class="send__spinner" aria-hidden="true"></span>
+        <svg class="send__check" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"></path>
+        </svg>
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { enhanceContactForm } from '../scripts/contact-form.js';
+
+  const dialog = document.getElementById('contact-home') as HTMLDialogElement;
+  const form = dialog.querySelector<HTMLFormElement>('.contact-form')!;
+  const { reset, clearError } = enhanceContactForm(form);
+
+  // Safari en iOS solo aplica :active si la página escucha touchstart.
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
+  // Respaldo para navegadores sin commandfor (Safari < 26.2, Firefox < 144).
+  if (!('commandForElement' in HTMLButtonElement.prototype)) {
+    document.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest('button[commandfor]');
+      const target = button && document.getElementById(button.getAttribute('commandfor')!);
+      if (!(target instanceof HTMLDialogElement)) return;
+      if (button.getAttribute('command') === 'show-modal') target.showModal();
+      if (button.getAttribute('command') === 'close') target.close();
+    });
+  }
+
+  // Respaldo de closedby="any" (Safari aún no lo soporta): un clic en el
+  // fondo llega al propio <dialog>; solo cierra si cayó fuera de su caja.
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog || !dialog.open) return;
+      const box = dialog.getBoundingClientRect();
+      const inside =
+        event.clientX >= box.left &&
+        event.clientX <= box.right &&
+        event.clientY >= box.top &&
+        event.clientY <= box.bottom;
+      if (!inside) dialog.close();
+    });
+  }
+
+  // Tras un envío exitoso, cerrar deja el formulario listo para otro mensaje;
+  // si falló, se quita el error pero se conserva lo escrito.
+  dialog.addEventListener('close', () => {
+    if (form.dataset.state === 'sent') reset();
+    else clearError();
+  });
+</script>

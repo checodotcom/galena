@@ -230,6 +230,12 @@ Son reglas duras. Si una petición las contradice, dilo antes de implementar.
 
 1. **Nada de gradientes**, en especial morados o violetas. Nada de glassmorphism,
    sombras difusas ni brillos.
+   Excepción aprobada (2026-11-16): el botón "Contacto" de la home es vidrio
+   esmerilado (`.glass-btn`) con un brillo radial que sigue al cursor, solo
+   con mouse (isla `ContactButton.astro`: escribe `--mx`, `--my`, `--glow`).
+   Aparece con una animación CSS de 1.4s (círculo → píldora → texto) y el
+   texto rueda al pasar el mouse. Sin movimiento reducido ni táctil, nada de
+   eso corre.
    Excepción aprobada: el header y el panel del menú son vidrio esmerilado
    (su tono hueso o plata al 80% con `backdrop-filter: blur(16px)`), sólidos
    si no hay soporte.
@@ -270,9 +276,21 @@ Rediseño en curso (desde 2026-11-12): el sitio nuevo servirá para mostrar el
 trabajo de Sergio y que lo contacten (portafolio y `/demos`, info, footer;
 después, propuestas y cotizaciones como páginas web). Mientras tanto:
 
-- `/` (home provisional): solo el logotipo al centro sobre hueso
-  (`.home-mark`), sin header, menú, diálogo de contacto ni footer (prop
+- `/` (home provisional), sobre hueso y sin header, menú ni footer (prop
   `chrome={false}` del layout). Indexable; es la única URL del sitemap.
+  Secuencia solo con CSS (`.home-mark`): Galena aparece al centro con un
+  fundido (200–1400ms), sube al centro superior (1600–2800ms) y entonces
+  nace el botón "Contacto" (`ContactButton.astro`) en el centro exacto de la
+  pantalla (desde 2600ms, `--btn-delay`). Con movimiento reducido todo
+  aparece ya en su lugar. Si se cambia un tiempo, hay que mover el otro. El botón abre un popup (`HomeContact.astro`,
+  `<dialog>` + `commandfor`, mismo estilo que el diálogo anterior) con
+  nombre, correo y mensaje: sin clínica, plan ni casilla de privacidad (se
+  quitó de momento por decisión de Sergio; el Worker la exige solo si el
+  envío no trae `from=home`). El mensaje llega al correo de Galena sin
+  hablar de cotizaciones; el aviso de éxito no promete tiempos
+  (`data-sent-note=""`). Sin JS, el Worker vuelve a `/#enviado` o `/#error`.
+  PENDIENTE: aviso de privacidad del sitio nuevo y decidir si la casilla
+  regresa.
 - El sitio anterior (clínicas) vive completo en `/pasado/`
   (`src/pages/pasado/`), todo con `noindex` y fuera del sitemap (filtro
   `/pasado` en `astro.config.mjs`). Sus enlaces internos llevan el prefijo

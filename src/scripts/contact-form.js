@@ -87,11 +87,18 @@ export function enhanceContactForm(form) {
   form.addEventListener('change', syncFromEvent);
   form.addEventListener('focusout', syncFromEvent);
 
-  // "Mensaje enviado." y, debajo, en gris, el tiempo de respuesta.
+  // "Mensaje enviado." y, debajo, en gris, el tiempo de respuesta. Un
+  // formulario con data-sent-note="" no lleva nota (la home no promete
+  // tiempos); sin el atributo, la de siempre.
+  const sentNote = form.dataset.sentNote ?? SENT_NOTE;
   const showSent = () => {
+    if (!sentNote) {
+      status.textContent = 'Mensaje enviado.';
+      return;
+    }
     const note = document.createElement('span');
     note.className = 'contact-form__note';
-    note.textContent = SENT_NOTE;
+    note.textContent = sentNote;
     status.replaceChildren('Mensaje enviado.', document.createElement('br'), note);
   };
 

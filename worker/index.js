@@ -41,10 +41,14 @@ async function handleContact(request, env) {
   // /pasado/cotizar/ con #enviado o #error: la página muestra el aviso con :target,
   // sin JS.
   const wantsJson = request.headers.get('Accept')?.includes('application/json');
-  const reply = (ok, status) =>
-    wantsJson
-      ? Response.json({ ok }, { status })
-      : Response.redirect(new URL(ok ? '/pasado/cotizar/#enviado' : '/pasado/cotizar/#error', request.url), 303);
+  // El formulario de la home (from=home) vuelve a /; el del sitio anterior,
+  // a /pasado/cotizar/. Hasta leer el formulario se asume el anterior.
+  let fromHome = false;
+  const reply = (ok, status) => {
+    if (wantsJson) return Response.json({ ok }, { status });
+    const page = fromHome ? '/' : '/pasado/cotizar/';
+    return Response.redirect(new URL(`${page}${ok ? '#enviado' : '#error'}`, request.url), 303);
+  };
 
   let data;
   try {
@@ -60,9 +64,12 @@ async function handleContact(request, env) {
   const name = field('name');
   const email = field('email');
   const message = field('message');
-  const plan = PLAN_LABELS[field('plan')] ?? 'Por definir';
-  // Clínica es opcional. La casilla del aviso de privacidad es obligatoria.
-  // Los dos formularios (diálogo y /cotizar) envían los mismos campos.
+  fromHome = field('from') === 'home';
+  // La home solo pide nombre, correo y mensaje: sin plan ni clínica.
+  const plan = PLAN_LABELS[field('plan')] ?? (fromHome ? '' : 'Por definir');
+  // Clínica es opcional. La casilla del aviso de privacidad es obligatoria,
+  // salvo en la home, que por ahora no la lleva.
+  // Los formularios del sitio anterior (diálogo y /cotizar) envían los mismos campos.
   const company = field('company');
   const privacy = data.has('privacy');
 
@@ -77,7 +84,7 @@ async function handleContact(request, env) {
     name.length > 0 && name.length <= MAX.name &&
     email.length <= MAX.email && EMAIL_PATTERN.test(email) &&
     company.length <= MAX.company &&
-    privacy &&
+    (privacy || fromHome) &&
     message.length > 0 && message.length <= MAX.message;
   if (!valid) {
     console.log('contact: datos inválidos');
@@ -85,7 +92,7 @@ async function handleContact(request, env) {
   }
 
   try {
-    const raw = buildMessage({ to: env.CONTACT_TO, name, email, company, plan, privacy, message });
+    const raw = buildMessage({ to: env.CONTACT_TO, name, email, company, plan, privacy, fromHome, message });
     const result = await env.CONTACT_EMAIL.send(new EmailMessage(FROM, env.CONTACT_TO, raw));
     console.log('contact: send() aceptado', JSON.stringify(result ?? null));
     return reply(true, 200);
@@ -112,20 +119,24 @@ const MAIL = {
 const escapeHtml = (text) =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-function buildHtml({ name, email, company, plan, privacy, message }) {
+function buildHtml({ name, email, company, plan, privacy, fromHome, message }) {
   const { bone, silver, ink, soft, line, font } = MAIL;
   const label = (text) =>
     `<div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${soft};padding-bottom:6px;">${text}</div>`;
   const row = (title, valueHtml) =>
     `<tr><td style="padding:20px 0;border-top:1px solid ${line};font-family:${font};">${label(title)}<div style="font-size:17px;line-height:1.5;color:${ink};">${valueHtml}</div></td></tr>`;
-  const mailto = `mailto:${escapeHtml(email)}?subject=${encodeURIComponent('Tu cotización con Galena')}`;
+  const mailto = `mailto:${escapeHtml(email)}?subject=${encodeURIComponent(fromHome ? 'Re: tu mensaje a Galena' : 'Tu cotización con Galena')}`;
   const firstName = name.split(/\s+/)[0];
   const rows = [
     row('Correo', `<a href="mailto:${escapeHtml(email)}" style="color:${ink};text-decoration:underline;">${escapeHtml(email)}</a>`),
     company ? row('Clínica', escapeHtml(company)) : '',
-    row('Plan', escapeHtml(plan)),
-    row('Aviso de privacidad', privacy ? 'Aceptado' : 'No aceptado'),
+    plan ? row('Plan', escapeHtml(plan)) : '',
+    fromHome ? '' : row('Aviso de privacidad', privacy ? 'Aceptado' : 'No aceptado'),
   ].join('');
+  const heading = fromHome ? 'Nuevo mensaje de contacto' : 'Nueva solicitud de cotización';
+  const preheader = fromHome
+    ? `${escapeHtml(name)} escribió desde la web.`
+    : `${escapeHtml(name)} pidió una cotización${company ? ` para ${escapeHtml(company)}` : ''}.`;
 
   return `<!doctype html>
 <html lang="es">
@@ -133,15 +144,15 @@ function buildHtml({ name, email, company, plan, privacy, message }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light only">
-<title>Nueva solicitud de cotización</title>
+<title>${heading}</title>
 </head>
 <body style="margin:0;padding:0;background:${bone};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(name)} pidió una cotización${company ? ` para ${escapeHtml(company)}` : ''}.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${bone};">
 <tr><td align="center" style="padding:40px 16px 0;">
   <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
     <tr><td style="padding-bottom:48px;font-family:${font};font-size:20px;font-weight:200;letter-spacing:0.4em;text-transform:uppercase;color:${ink};">Galena</td></tr>
-    <tr><td style="padding-bottom:16px;font-family:${font};font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${soft};">Nueva solicitud de cotización</td></tr>
+    <tr><td style="padding-bottom:16px;font-family:${font};font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${soft};">${heading}</td></tr>
     <tr><td style="padding-bottom:40px;font-family:${font};font-size:36px;font-weight:200;line-height:1.15;letter-spacing:-0.01em;color:${ink};">${escapeHtml(name)}</td></tr>
     <tr><td>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -164,7 +175,7 @@ function buildHtml({ name, email, company, plan, privacy, message }) {
 </html>`;
 }
 
-function buildMessage({ to, name, email, company, plan, privacy, message }) {
+function buildMessage({ to, name, email, company, plan, privacy, fromHome, message }) {
   const singleLine = (text) => text.replace(/[\r\n]+/g, ' ');
   const boundary = `galena-${crypto.randomUUID()}`;
   const headers = [
@@ -179,10 +190,10 @@ function buildMessage({ to, name, email, company, plan, privacy, message }) {
   ];
   const lines = [`Nombre: ${name}`, `Correo: ${email}`];
   if (company) lines.push(`Clínica: ${company}`);
-  lines.push(`Plan: ${plan}`);
-  lines.push(`Aviso de privacidad: ${privacy ? 'aceptado' : 'no aceptado'}`);
+  if (plan) lines.push(`Plan: ${plan}`);
+  if (!fromHome) lines.push(`Aviso de privacidad: ${privacy ? 'aceptado' : 'no aceptado'}`);
   const text = `${lines.join('\n')}\n\n${message}\n`;
-  const html = buildHtml({ name, email, company, plan, privacy, message });
+  const html = buildHtml({ name, email, company, plan, privacy, fromHome, message });
 
   const part = (type, content) =>
     `--${boundary}\r\nContent-Type: ${type}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64(content).replace(/.{76}/g, '$&\r\n')}\r\n`;

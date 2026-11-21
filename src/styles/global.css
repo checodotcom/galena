@@ -109,6 +109,12 @@ html {
     background:
       linear-gradient(var(--silver) 0 400px, var(--bone) 400px) top / 100% 100% repeat-y;
   }
+
+  /* Con el footer tinta (home), la franja de abajo es tinta. */
+  html:has(.site-footer--ink) {
+    background:
+      linear-gradient(var(--ink) 0 400px, var(--bone) 400px) top / 100% 100% repeat-y;
+  }
 }
 
 /* Transiciones entre páginas nativas, sin JS. Sin soporte, navegación normal. */
@@ -2191,7 +2197,8 @@ html[data-reveal] [data-reveal-group]:not([data-revealed]) > * {
    ver .glass-btn). Con movimiento reducido todo aparece ya en su lugar. */
 
 .home-mark {
-  --logo-w: clamp(10rem, 36vw, 26rem);
+  /* Tamaño fijo, el del móvil: en escritorio no crece. */
+  --logo-w: 10rem;
   --logo-h: calc(var(--logo-w) * 22 / 159);
   /* Aire arriba: nunca menos que la altura del logotipo (área de protección). */
   --home-top: max(var(--space-5), var(--logo-h));
@@ -3340,6 +3347,44 @@ main {
 
 .site-footer__legal {
   margin: 0;
+}
+
+/* Footer tinta (home): fondo --ink, correo y copyright arriba y debajo el
+   logotipo en hueso (galena-logo-hueso.svg, el mismo trazo) a todo el ancho
+   disponible. Sin recolorear ni deformar: el alto sale del ancho. */
+.site-footer--ink {
+  display: grid;
+  /* El footer base reparte con space-between y centra: aquí la columna debe
+     estirarse a todo el ancho para que el logotipo lo ocupe entero. */
+  justify-content: stretch;
+  align-items: start;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--gutter) var(--gutter);
+  border-top: 0;
+  background-color: var(--ink);
+  color: var(--bone);
+}
+
+.site-footer--ink .site-footer__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.site-footer--ink .site-footer__email {
+  color: var(--bone);
+}
+
+.site-footer--ink :focus-visible {
+  outline-color: var(--bone);
+}
+
+.site-footer__wordmark {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* Footer de marca (/estudios): el logotipo a todo el ancho de la columna.

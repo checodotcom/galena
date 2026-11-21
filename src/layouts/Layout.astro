@@ -18,8 +18,11 @@ interface Props {
   // Datos estructurados (schema.org) de la página, si los tiene.
   jsonLd?: Record<string, unknown>;
   // 'brand': footer con el logotipo a todo el ancho (página /estudios).
-  footer?: 'default' | 'brand';
-  // false: sin header, menú, diálogo de contacto ni footer (home provisional).
+  // 'ink': footer tinta con el logotipo en hueso a todo el ancho, correo y
+  // copyright (home). Se muestra aunque chrome sea false.
+  footer?: 'default' | 'brand' | 'ink';
+  // false: sin header, menú ni diálogo de contacto (home provisional); solo
+  // lleva footer si se pide 'ink'.
   chrome?: boolean;
 }
 
@@ -164,7 +167,23 @@ const year = new Date().getFullYear();
     </main>
 
     {
-      !chrome ? null : footer === 'brand' ? (
+      footer === 'ink' ? (
+        <footer class="site-footer site-footer--ink">
+          <div class="site-footer__row">
+            <a class="site-footer__email" href="mailto:hola@galena.agency">hola@galena.agency</a>
+            <p class="site-footer__legal">© {year} Galena</p>
+          </div>
+          <!-- Decorativo: el nombre ya está en el h1 de la página. -->
+          <img
+            class="site-footer__wordmark"
+            src="/galena-logo-hueso.svg"
+            alt=""
+            aria-hidden="true"
+            width="159"
+            height="22"
+          />
+        </footer>
+      ) : !chrome ? null : footer === 'brand' ? (
         <footer class="site-footer site-footer--brand" data-header-tone="silver">
           <img
             class="site-footer__brand"

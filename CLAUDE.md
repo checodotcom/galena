@@ -220,7 +220,8 @@ solo para "manera" en `/estudios`; el resto del sitio no la descarga.
 **Logo:** `/public/galena-logo-negro.svg`. Es un logotipo tipográfico, no un
 ícono. Reglas: nunca lo recolorees fuera de `--ink` (única excepción: sobre
 fondo tinta va `/public/galena-logo-hueso.svg`, el mismo trazo en `--bone`,
-en el header durante la escena "Por qué Galena" del zoom), nunca lo deformes, nunca lo
+en el header durante la escena "Por qué Galena" del zoom y en el footer tinta
+de la home), nunca lo deformes, nunca lo
 metas en una caja o círculo, y respeta un área de protección equivalente a la
 altura de la "G" en los cuatro lados.
 
@@ -278,6 +279,14 @@ después, propuestas y cotizaciones como páginas web). Mientras tanto:
 
 - `/` (home provisional), sobre hueso y sin header, menú ni footer (prop
   `chrome={false}` del layout). Indexable; es la única URL del sitemap.
+  Abajo lleva un footer tinta (prop `footer="ink"` del layout, que se
+  muestra aunque `chrome` sea false): correo a la izquierda y copyright a la
+  derecha en hueso, y debajo "Galena" (el logotipo hueso, decorativo y
+  `aria-hidden`) a todo el ancho entre los márgenes. Queda bajo la primera
+  pantalla (hay que hacer scroll). En iPhone la franja de abajo se pinta
+  tinta (`html:has(.site-footer--ink)`).
+  El logotipo de arriba mide siempre 10rem (160px, el tamaño del móvil;
+  `--logo-w`), también en escritorio.
   Secuencia solo con CSS (`.home-mark`): Galena aparece al centro con un
   fundido (200–1400ms), sube al centro superior (1600–2800ms) y entonces
   nace el botón "Contacto" (`ContactButton.astro`) en el centro exacto de la

@@ -8,12 +8,32 @@
     "directory": "./dist",
     "binding": "ASSETS",
     // Rutas que no existen: responde con dist/404.html y estado 404.
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // Todo pasa primero por el Worker: pide la clave en /propuesta/* (worker/acceso.js),
+    // atiende /api/* y las redirecciones de rutas viejas, y deja el resto a los archivos.
+    // (Con una lista de rutas, las redirecciones de MOVED dejaban de funcionar.)
+    "run_worker_first": true
   },
   // Envío por Email Routing, que ya está activo en galena.agency. El destino
   // no va aquí porque el repo es público: vive en el secreto CONTACT_TO
   // (en local, en .dev.vars).
   "send_email": [{ "name": "CONTACT_EMAIL" }],
+  // Aceptaciones de propuestas y PDFs firmados (worker/propuestas.js).
+  // Crear una vez con: npx wrangler kv namespace create PROPUESTAS
+  // y pegar aquí el id que devuelve.
+  "kv_namespaces": [{ "binding": "PROPUESTAS", "id": "cad0b06bbec4403abd761e15676308f0" }],
+  // Base de datos de Galena (leads; después propuestas y pagos).
+  // Crear una vez con: npx wrangler d1 create galena
+  // y pegar aquí el database_id que devuelve.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "galena", "database_id": "c9166f14-fbbd-4bbc-8912-60f73b33dd36", "migrations_dir": "migrations" }
+  ],
+  // Límite de envíos por IP: 1 por minuto (anti-spam). period solo admite 10 o 60 segundos.
+  "ratelimits": [
+    { "name": "LIMIT_FORM", "namespace_id": "1001", "simple": { "limit": 1, "period": 60 } },
+    // Intentos de clave en las propuestas: 5 por minuto por IP.
+    { "name": "LIMIT_ACCESO", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }
+  ],
   // Registros del Worker guardados en Cloudflare (sin datos personales).
   "observability": { "enabled": true },
   // El Custom Domain se creó desde el dashboard (el token de wrangler no tiene

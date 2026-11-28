@@ -565,3 +565,72 @@ después, propuestas y cotizaciones como páginas web). Mientras tanto:
 - Si algo que pido empeora el rendimiento o la accesibilidad, dímelo en vez de
   hacerlo callado.
 - Comenta el CSS solo donde la intención no sea obvia.
+
+## Propuestas: vigencia y aceptación con firma
+
+- Cada propuesta web (`public/propuesta/<slug>/`) puede llevar la sección
+  `#aceptar` (`data-slug="<slug>"`). El estado, la vigencia y el registro viven
+  en `worker/propuestas.js` (objeto `PROPUESTAS`: cliente, total, `validaHasta`,
+  ruta del PDF). Para una propuesta nueva: agregar su entrada ahí y copiar la
+  sección `#aceptar` y su `<script>` de la propuesta de Entorno.
+- `validaHasta` vence a las 23:59 hora de CDMX. El Worker rechaza aceptaciones
+  vencidas o repetidas aunque el navegador se salte el JS.
+- Al aceptar: SHA-256 del PDF publicado, PDF con página de "Constancia de
+  aceptación" (pdf-lib). La aceptación es una fila de la tabla D1
+  `aceptaciones` (`slug` único: aceptar dos veces es imposible, aunque lleguen
+  a la vez; la IP solo como hash, la completa queda dentro de la constancia) y
+  el PDF firmado va en KV `PROPUESTAS` (`firmada:<slug>`). Copia a CONTACT_TO por Email Routing y, si existe el
+  secreto `RESEND_API_KEY`, copia al cliente (Resend, dominio verificado
+  `mail.galena.agency`; remitente `propuestas@mail.galena.agency`, responde a
+  `hola@galena.agency`; SPF, DKIM y DMARC `p=none` en DNS, pasar a `quarantine`
+  tras revisar reportes). La descarga del PDF firmado exige
+  el token que recibe el navegador que firmó.
+- Reabrir una propuesta:
+  `npx wrangler d1 execute galena --remote --command "DELETE FROM aceptaciones WHERE slug = '<slug>'"`
+  y `npx wrangler kv key delete --binding PROPUESTAS --remote "firmada:<slug>"`.
+- **Estilo de la constancia:** la página añadida al PDF usa la tipografía y el
+  logotipo del sitio: Urbanist 200 (titular) y 400 (cuerpo y etiquetas en
+  versalitas a 0.12em), el logotipo como vector y los tokens hueso, tinta,
+  `--ink-soft` y `--hairline`. Las fuentes se leen en TTF de `public/fonts/pdf/`
+  (son las mismas del sitio, convertidas) y se incrustan completas con
+  `@pdf-lib/fontkit` (única dependencia agregada para esto). No usar
+  `subset: true`: esa etapa de fontkit se cuelga en el runtime de Workers. Si
+  las fuentes o el logotipo no cargan, la constancia sale con Helvetica y la palabra
+  GALENA: una firma nunca falla por eso.
+- Si cambia el contenido de la propuesta, regenerar también su PDF: la huella
+  de la constancia se calcula sobre ese archivo.
+
+## Base de datos (D1), límites y cabeceras
+
+- D1 `galena` (binding `DB`, migraciones en `migrations/`). Guarda `leads` y `aceptaciones` (migración 0002). Los leads:
+  cada envío del formulario de contacto se guarda antes de mandar el correo
+  (fecha, nombre, correo, empresa, plan, mensaje, origen `home|pasado`, ruta,
+  país y un hash con sal de la IP; nunca la IP). Si D1 falla, el correo sale igual.
+- Anti-spam: binding `LIMIT_FORM` (1 envío por minuto por IP) en el contacto y
+  en la aceptación de propuestas; responde 429. Utilidades en `worker/utils.js`.
+- Cabeceras de seguridad para todo el sitio en `public/_headers`.
+- PENDIENTE: el aviso de privacidad (`/pasado/privacidad/`) debe decir que el
+  mensaje se guarda en una base de datos; actualizarlo antes de publicar.
+
+## Propuestas privadas (clave de acceso)
+
+Las propuestas (`public/propuesta/<slug>/`) no son públicas: el Worker responde
+primero (`assets.run_worker_first: true` en `wrangler.jsonc`; con una lista de
+rutas dejaban de funcionar las redirecciones de `MOVED`) y `worker/acceso.js` pide
+una clave antes de servir la página, el PDF y las imágenes.
+
+- **Clave por propuesta:** frase de 4 palabras. Solo vive su hash PBKDF2 en el
+  secreto `CLAVE_<SLUG>` (nunca en el repo). Se genera con
+  `node scripts/clave.mjs <slug> | npx wrangler secret put CLAVE_<SLUG>`; la frase
+  sale en pantalla. Sin ese secreto la propuesta responde 503 (falla cerrado).
+  Se compara sin acentos, mayúsculas ni diferencia entre espacio y guion.
+- **Cookie:** `prop_<slug>`, HttpOnly, Secure, SameSite=Lax, 7 días, firmada
+  con el hash de la clave: cambiar la clave invalida todas las sesiones.
+- **Intentos:** 5 por minuto por IP (`LIMIT_ACCESO`) y 20 fallos en 15 minutos
+  entre todas las IP bloquean la propuesta 15 minutos (KV `fallos:`/`bloqueo:`).
+- Sin clave solo se sirven la tipografía, el logotipo y el favicon (los del
+  formulario). `/api/propuesta/<slug>` y `/aceptar` exigen la cookie; la
+  descarga del PDF firmado va con su token. Todo con `noindex` y `no-store`;
+  `robots.txt` bloquea `/propuesta/`.
+- Para dar de alta otra propuesta: carpeta en `public/propuesta/<slug>/`, entrada
+  en `worker/propuestas.js` y su secreto de clave.

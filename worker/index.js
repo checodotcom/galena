@@ -1,7 +1,11 @@
-// Worker de Galena: sirve ./dist y atiende el formulario de contacto.
+// Worker de Galena: sirve ./dist, atiende el formulario de contacto y la
+// aceptación de propuestas (worker/propuestas.js).
 // Lo que coincide con un archivo estático lo sirve Cloudflare directo, sin
 // pasar por aquí; este script solo recibe el resto.
 import { EmailMessage } from 'cloudflare:email';
+import { handlePropuesta, PROPUESTAS } from './propuestas.js';
+import { handleAcceso } from './acceso.js';
+import { limitado, ipHash } from './utils.js';
 
 const FROM = 'formulario@galena.agency';
 const MAX = { name: 120, email: 200, company: 120, message: 5000 };
@@ -24,6 +28,9 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/contact') return handleContact(request, env);
+    if (pathname.startsWith('/api/propuesta/')) return handlePropuesta(request, env);
+    // Las propuestas son privadas: el Worker responde antes que los archivos (assets.run_worker_first).
+    if (pathname.startsWith('/propuesta/')) return handleAcceso(request, env, PROPUESTAS);
     // El sitio anterior se movió a /pasado/. Las rutas viejas (y las que ya
     // redirigían: /galena, /contacto, /servicios) van directo a su destino.
     const target = MOVED[pathname.replace(/\/$/, '')];
@@ -32,9 +39,37 @@ export default {
   },
 };
 
+async function guardarLead(request, env, lead) {
+  if (!env.DB) return null;
+  try {
+    const referer = request.headers.get('Referer');
+    let pagina = null;
+    try { pagina = referer ? new URL(referer).pathname : null; } catch {}
+    const r = await env.DB.prepare(
+      `INSERT INTO leads (creado_en, nombre, correo, empresa, plan, mensaje, origen, pagina, pais, ip_hash)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`
+    ).bind(
+      Date.now(), lead.name, lead.email, lead.company || null, lead.plan || null, lead.message,
+      lead.fromHome ? 'home' : 'pasado', pagina, request.cf?.country ?? null, await ipHash(request, env)
+    ).run();
+    return r.meta?.last_row_id ?? null;
+  } catch (error) {
+    console.error('contact: no se pudo guardar el lead', error);
+    return null;
+  }
+}
+
 async function handleContact(request, env) {
   if (request.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'POST' } });
+  }
+
+  if (await limitado(request, env, 'contacto')) {
+    console.log('contact: límite de envíos');
+    const wantsJsonEarly = request.headers.get('Accept')?.includes('application/json');
+    return wantsJsonEarly
+      ? Response.json({ ok: false, error: 'limite' }, { status: 429, headers: { 'Retry-After': '60' } })
+      : new Response('Demasiados envíos. Intenta de nuevo en un minuto.', { status: 429, headers: { 'Retry-After': '60' } });
   }
 
   // La isla pide JSON. Un envío sin JS (formulario nativo) vuelve a
@@ -91,10 +126,16 @@ async function handleContact(request, env) {
     return reply(false, 400);
   }
 
+  // El lead se guarda primero: si el correo falla, no se pierde el mensaje.
+  const leadId = await guardarLead(request, env, { name, email, company, plan, message, fromHome });
+
   try {
     const raw = buildMessage({ to: env.CONTACT_TO, name, email, company, plan, privacy, fromHome, message });
     const result = await env.CONTACT_EMAIL.send(new EmailMessage(FROM, env.CONTACT_TO, raw));
     console.log('contact: send() aceptado', JSON.stringify(result ?? null));
+    if (leadId && env.DB) {
+      await env.DB.prepare('UPDATE leads SET correo_enviado = 1 WHERE id = ?1').bind(leadId).run().catch((e) => console.error('contact: marca de correo', e));
+    }
     return reply(true, 200);
   } catch (error) {
     console.error('contact: envío fallido', error);

@@ -4,3 +4,10 @@ dist/
 .DS_Store
 .dev.vars
 .wrangler/
+
+# Panel interno: repo aparte, no debe entrar a este repo (es público).
+galena-ops/
+
+# Propuestas a clientes (precios, nombres y PDF): el repo es público, así que no se
+# suben. Se publican con `wrangler deploy` desde esta carpeta y están protegidas con clave.
+public/propuesta/

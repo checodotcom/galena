@@ -200,12 +200,26 @@ async function aceptar(request, slug, p, env) {
 
   // Copia a Galena por Email Routing (destino verificado) y, si hay clave de
   // Resend, también al cliente. Si el correo falla, la aceptación ya quedó.
-  const envios = [enviarAGalena(env, p, registro, bytesFirmado)];
-  if (env.RESEND_API_KEY) envios.push(enviarACliente(env, p, registro, bytesFirmado));
-  const resultados = await Promise.allSettled(envios);
-  resultados.forEach((r) => r.status === 'rejected' && console.error('propuesta: correo fallido', r.reason));
-  if (resultados[0].status === 'fulfilled') {
+  // Primero el cliente: si su copia falla, el correo interno lo avisa en el asunto.
+  let clienteOk = false;
+  let motivo = 'Resend no está configurado';
+  if (env.RESEND_API_KEY) {
+    try {
+      await enviarACliente(env, p, registro, bytesFirmado);
+      clienteOk = true;
+    } catch (error) {
+      motivo = String(error?.message || error).slice(0, 200);
+      console.error('propuesta: correo al cliente fallido', error);
+    }
+  }
+  if (clienteOk) {
+    await env.DB.prepare('UPDATE aceptaciones SET correo_cliente = 1 WHERE id = ?').bind(registro.id).run().catch(() => {});
+  }
+  try {
+    await enviarAGalena(env, p, registro, bytesFirmado, clienteOk ? null : motivo);
     await env.DB.prepare('UPDATE aceptaciones SET correo_enviado = 1 WHERE id = ?').bind(registro.id).run().catch(() => {});
+  } catch (error) {
+    console.error('propuesta: correo a Galena fallido', error);
   }
 
   return json({
@@ -213,7 +227,7 @@ async function aceptar(request, slug, p, env) {
     aceptadaTexto: fechaHora(ahora),
     descarga: `/api/propuesta/${slug}/firmada?t=${registro.token}`,
     huella: registro.huellaFirmado,
-    correoCliente: Boolean(env.RESEND_API_KEY) && resultados[1]?.status === 'fulfilled',
+    correoCliente: clienteOk,
   });
 }
 
@@ -431,8 +445,9 @@ const base64Texto = (t) => base64Bytes(new TextEncoder().encode(t));
 const encodeWord = (t) => `=?UTF-8?B?${base64Texto(t)}?=`;
 const una = (t) => String(t).replace(/[\r\n]+/g, ' ');
 
-function resumen(p, r) {
+function resumen(p, r, fallo) {
   return [
+    ...(fallo ? [`⚠ NO SE ENVIÓ LA COPIA AL CLIENTE (${r.correo}). Motivo: ${fallo}.`, 'Avísale tú con el PDF adjunto.', ''] : []),
     `${p.cliente} aceptó la propuesta "${p.titulo}".`,
     '',
     `Aceptada por: ${[r.nombre, r.cargo, r.empresa].filter(Boolean).join(' · ')}`,
@@ -449,13 +464,13 @@ function resumen(p, r) {
   ].join('\n');
 }
 
-async function enviarAGalena(env, p, r, pdf) {
+async function enviarAGalena(env, p, r, pdf, fallo = null) {
   const boundary = `galena-${crypto.randomUUID()}`;
   const headers = [
     `From: ${encodeWord('Propuestas Galena')} <${FROM}>`,
     `To: <${env.CONTACT_TO}>`,
     `Reply-To: ${encodeWord(una(r.nombre))} <${r.correo}>`,
-    `Subject: ${encodeWord(`Propuesta aceptada: ${p.cliente}`)}`,
+    `Subject: ${encodeWord(`${fallo ? '⚠ ' : ''}Propuesta aceptada: ${p.cliente}${fallo ? ' (sin copia al cliente)' : ''}`)}`,
     `Message-ID: <${crypto.randomUUID()}@galena.agency>`,
     `Date: ${new Date().toUTCString()}`,
     'MIME-Version: 1.0',
@@ -464,7 +479,7 @@ async function enviarAGalena(env, p, r, pdf) {
   const wrap = (b64) => b64.replace(/.{76}/g, '$&\r\n');
   const raw =
     `${headers.join('\r\n')}\r\n\r\n` +
-    `--${boundary}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(base64Texto(resumen(p, r)))}\r\n` +
+    `--${boundary}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(base64Texto(resumen(p, r, fallo)))}\r\n` +
     `--${boundary}\r\nContent-Type: application/pdf; name="${p.archivo}"\r\nContent-Disposition: attachment; filename="${p.archivo}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap(base64Bytes(pdf))}\r\n` +
     `--${boundary}--\r\n`;
   await env.CONTACT_EMAIL.send(new EmailMessage(FROM, env.CONTACT_TO, raw));
@@ -476,7 +491,7 @@ async function enviarACliente(env, p, r, pdf) {
     `Hola, ${nombre}:\n\n` +
     `Gracias por aceptar la propuesta "${p.titulo}". Adjunto va el PDF firmado, con la constancia de aceptación en la última página.\n\n` +
     `Folio: ${r.id}\nFecha: ${fechaHora(r.fecha)}\n\n` +
-    'En breve me pondré en contacto con la información de pago y la lista de materiales.\n\n' +
+    'En breve me pondré en contacto contigo para revisar el método de pago del anticipo y los materiales que necesitaremos que compartas.\n\n' +
     'Sergio Herrasti\nGalena · galena.agency';
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',

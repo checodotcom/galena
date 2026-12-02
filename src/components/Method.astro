@@ -1,0 +1,29 @@
+---
+// Proceso: cómo se trabaja en Galena, de la primera conversación a la
+// medición. Una lista de pasos grandes entre líneas finas. Todo CSS: cada
+// fila entra con una animación ligada al scroll solo si el navegador la
+// soporta y no hay movimiento reducido; si no, se ve completa desde el inicio.
+// El copy es borrador de Galena: se ajusta aquí.
+const steps = [
+  ['Conversación', 'Se define qué se quiere mostrar, a quién y qué debe lograr el sitio.'],
+  ['Análisis', 'Se revisa la presencia actual y se reúne el material: imágenes, textos y referencias.'],
+  ['Propuesta', 'Tres direcciones de diseño para elegir. La elegida se afina con ajustes concretos hasta que convence.'],
+  ['Diseño y desarrollo', 'Se diseña y se programa a la medida, con movimiento donde suma, y se prueba en escritorio y en celular.'],
+  ['Lanzamiento y medición', 'El sitio sale a producción con la medición lista, para ajustar con datos y no con suposiciones.'],
+];
+---
+
+<section class="method" id="proceso" aria-labelledby="proceso-titulo">
+  <h2 class="method__label" id="proceso-titulo">Proceso</h2>
+  <ol class="method__list">
+    {
+      steps.map(([name, text], i) => (
+        <li class="method__row">
+          <span class="method__num">{String(i + 1).padStart(2, '0')}</span>
+          <h3 class="method__name">{name}</h3>
+          <p class="method__text">{text}</p>
+        </li>
+      ))
+    }
+  </ol>
+</section>

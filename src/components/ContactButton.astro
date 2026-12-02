@@ -6,12 +6,20 @@
 interface Props {
   label?: string;
   target?: string;
+  // Desde dónde se abrió el contacto, para la medición (cta_click).
+  location?: string;
 }
 
-const { label = 'Contacto', target = 'contact-home' } = Astro.props;
+const { label = 'Contacto', target = 'contact-home', location } = Astro.props;
 ---
 
-<button class="glass-btn" type="button" commandfor={target} command="show-modal">
+<button
+  class="glass-btn"
+  type="button"
+  commandfor={target}
+  command="show-modal"
+  data-cta-location={location}
+>
   <span class="glass-btn__text">
     <span class="glass-btn__label">{label}</span>
     <span class="glass-btn__label glass-btn__label--copy" aria-hidden="true">{label}</span>

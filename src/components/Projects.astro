@@ -1,0 +1,99 @@
+---
+// Proyectos de la home: un carril horizontal de tarjetas. Todo es CSS (ver
+// "Proyectos" en global.css): con mouse, desde 901px y sin movimiento reducido
+// la sección se fija y el scroll vertical mueve el carril; en cualquier otro
+// caso es una tira que se desliza con el dedo. Sin JS funciona igual; la
+// única isla es la del teclado (al final): con el carril fijado, enfocar una
+// tarjeta que no se ve lleva el scroll hasta ella.
+// Las tarjetas llevan a /proyectos/<slug>/ (página de caso).
+import { formatDate, projects } from '../data/projects';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="projects" id="proyectos" aria-labelledby="proyectos-titulo" style={`--n: ${projects.length}`}>
+  <div class="projects__stage">
+    <div class="projects__head">
+      <h2 class="projects__label" id="proyectos-titulo">Proyectos</h2>
+      <!-- Decorativo: con la animación ligada al scroll el índice sube de 01 a
+           0N según avanza el carril; sin ella solo muestra el total. -->
+      <p class="projects__count" aria-hidden="true">
+        <span class="projects__index"></span>{pad(projects.length)}
+      </p>
+    </div>
+
+    <div class="projects__viewport">
+      <ul class="projects__track">
+        {
+          projects.map((p, i) => (
+            <li class="card">
+              <a class="card__link" href={`/proyectos/${p.slug}/`}>
+                <figure class="card__media" style={`view-transition-name: cover-${p.slug}`}>
+                  {p.image ? (
+                    <img
+                      src={p.image}
+                      srcset={p.imageSm ? `${p.imageSm} 700w, ${p.image} 1400w` : undefined}
+                      sizes="(max-width: 900px) 78vw, 52vw"
+                      alt=""
+                      width="1400"
+                      height="865"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <div class="card__placeholder">
+                      <span>[imagen]</span>
+                    </div>
+                  )}
+                  {p.demo && <span class="tag-demo card__badge">Demo</span>}
+                </figure>
+                <div class="card__cap">
+                  <span class="card__num">{pad(i + 1)}</span>
+                  <h3 class="card__name">{p.name}</h3>
+                  <span class="card__date">{formatDate(p)}</span>
+                  <p class="card__desc">{p.desc}</p>
+                  <ul class="card__tags">
+                    {p.services.map((s) => (
+                      <li>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Teclado con el carril fijado: el carril se mueve con el scroll vertical,
+  // así que una tarjeta fuera de pantalla no se puede alcanzar con Tab sin
+  // esto. El recorrido del carril es 1:1 con el scroll (ver --travel en
+  // global.css), por eso el desplazamiento horizontal que falta es también el
+  // que hay que bajar. "instant" y no "smooth": Lenis anima la rueda, y un
+  // scroll nativo animado pelearía con él.
+  const section = document.querySelector<HTMLElement>('#proyectos');
+  const stage = section?.querySelector<HTMLElement>('.projects__stage');
+
+  if (section && stage) {
+    section.addEventListener('focusin', (event) => {
+      const card = (event.target as HTMLElement).closest<HTMLElement>('.card');
+      // Solo con el carril fijado; en la tira, el navegador ya lo desliza.
+      if (!card || getComputedStyle(stage).position !== 'sticky') return;
+
+      const box = card.getBoundingClientRect();
+      if (box.left >= 0 && box.right <= innerWidth) return;
+
+      // Un cuadro después: el navegador también desplaza la página para
+      // mostrar lo enfocado, y ese ajuste llega tras este evento y lo pisaría.
+      requestAnimationFrame(() => {
+        const travel = section.offsetHeight - stage.offsetHeight;
+        const shift = Math.min(travel, Math.max(0, card.offsetLeft - (innerWidth - card.offsetWidth) / 2));
+        const top = section.getBoundingClientRect().top + scrollY;
+        scrollTo({ top: top + shift, behavior: 'instant' });
+      });
+    });
+  }
+</script>

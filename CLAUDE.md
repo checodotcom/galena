@@ -300,6 +300,50 @@ después, propuestas y cotizaciones como páginas web). Mientras tanto:
   (`data-sent-note=""`). Sin JS, el Worker vuelve a `/#enviado` o `/#error`.
   PENDIENTE: aviso de privacidad del sitio nuevo y decidir si la casilla
   regresa.
+  Bajo la primera pantalla, antes del footer, la home lleva dos secciones:
+  - **Proyectos** (`Projects.astro`, `#proyectos`): carril horizontal de
+    tarjetas (portada 1.618:1 de radio `--space-3`, nombre en Urbanist 200,
+    descripción, servicios, fecha y etiqueta «Demo» donde aplica). Los datos
+    viven en `src/data/projects.json` (con su tipo en `projects.ts`); las
+    portadas, en `public/proyectos/<slug>-1400.webp` y `-700.webp`. Todo es
+    CSS: con mouse, desde 901px de ancho y 560px de alto y sin movimiento
+    reducido, la sección mide una pantalla más lo que recorre el carril, el
+    escenario es `sticky` y una animación ligada al scroll (`view-timeline`,
+    rango `contain`) lo mueve 1:1 con el scroll; el índice «01 — 04» sube con
+    un entero registrado (`@property --projects-i`) y un contador CSS. En
+    táctil, pantalla angosta, movimiento reducido o sin soporte (Firefox) es
+    una tira con swipe y snap: nunca se secuestra el scroll. La tarjeta se
+    achica si la pantalla es baja. Isla única: al enfocar con teclado una
+    tarjeta fuera de pantalla con el carril fijado, el script lleva el scroll
+    hasta ella (`scrollTo` instantáneo en el siguiente cuadro: el navegador
+    mueve la página después del evento y lo pisaría; Lenis tampoco admite un
+    scroll nativo animado). Se omitió a propósito el skew por velocidad y el
+    deslizamiento horizontal del trackpad (con CSS el navegador no lo
+    convierte).
+  - **Proceso** (`Method.astro`, `#proceso`; la clase es `.method` porque
+    `.process` es del sitio anterior): cinco pasos grandes entre líneas
+    finas (conversación, análisis, propuesta, diseño y desarrollo,
+    lanzamiento y medición). Cada fila entra con una animación ligada al
+    scroll solo si hay soporte y no hay movimiento reducido. Copy borrador
+    de Galena, por ajustar. Sin los «tres pilares» del handoff.
+- `/proyectos/<slug>/` (`src/pages/proyectos/[slug].astro`): página de caso,
+  una por proyecto de `projects.json`. Mismo marco que la home (sin header ni
+  menú, footer tinta, popup de contacto): arriba «← Proyectos» y el logotipo,
+  nombre grande, sector / Demo / fecha / servicios, portada, Reto, Qué se
+  hizo, Resultado, dato medido (solo si existe), sitio en vivo, contacto y
+  siguiente caso. Lo que no tiene texto se muestra como `[pendiente: …]`.
+  La portada y su tarjeta comparten `view-transition-name: cover-<slug>`:
+  la tarjeta se convierte en la portada (transición nativa entre
+  documentos). Con `noindex` y fuera del sitemap (filtro `/proyectos` en
+  `astro.config.mjs`) hasta que Sergio decida indexarlas: se quitan
+  `noindex` y ese filtro. Medición: `project_view` y `cta_click` (con
+  `data-cta-location`, ubicación «caso») van al `dataLayer` de GTM; el
+  botón de la home aún no manda `cta_click`.
+- Los casos publicados llevan «Demo» si son trabajo propio o una propuesta
+  sin contratar (Casa Joseph, Entorno Taller de Paisaje, Teté). **Entorno
+  Taller de Paisaje** no es **Entorno Arquitectura de Paisaje** (el de
+  Puebla, desde 1992): son dos prospectos distintos; en el portafolio solo
+  va el primero.
 - El sitio anterior (clínicas) vive completo en `/pasado/`
   (`src/pages/pasado/`), todo con `noindex` y fuera del sitemap (filtro
   `/pasado` en `astro.config.mjs`). Sus enlaces internos llevan el prefijo
@@ -543,7 +587,9 @@ después, propuestas y cotizaciones como páginas web). Mientras tanto:
   palabras).
 - Nada de prueba social, cifras ni urgencia que no sean reales. El plan 02
   dice "Recomendado", no "Más elegido", hasta tener datos. Sin
-  testimonios, logos ni casos por ahora (no hay placeholders).
+  testimonios ni logos. Los casos del portafolio solo cuentan lo que existe
+  y se rotulan «Demo» si no son de un cliente; el texto que falta va como
+  `[pendiente]`, nunca inventado.
 - La prueba de 14 días y el pago 50/50 de la implementación son solo para
   negociar con quien duda: no van en el sitio.
 

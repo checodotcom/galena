@@ -2279,6 +2279,604 @@ html[data-reveal] [data-reveal-group]:not([data-revealed]) > * {
   }
 }
 
+/* ---------- Proyectos (home) ----------
+   Carril horizontal de tarjetas. Base (táctil, pantalla angosta, movimiento
+   reducido o sin animaciones ligadas al scroll): una tira que se desliza con
+   el dedo y encaja tarjeta por tarjeta; el scroll vertical nunca se secuestra.
+   Con mouse, desde 901px de ancho y 560px de alto, y sin movimiento reducido,
+   la sección mide "una pantalla + lo que recorre el carril", el escenario se
+   fija (sticky) y el progreso del scroll mueve el carril de izquierda a
+   derecha. Todo con CSS: Lenis mueve el scroll nativo, así que la línea de
+   tiempo view() lo sigue sin integrarlo. */
+
+.projects {
+  --card-w: min(78vw, 760px);
+  --card-gap: var(--space-6);
+
+  padding-block: var(--section-pad);
+  border-top: 1px solid var(--hairline);
+}
+
+.projects__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 var(--gutter) var(--space-4);
+}
+
+.projects__label,
+.method__label,
+.projects__count {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Con una sola sección, el subrayado fijo marca dónde estás. */
+.projects__label,
+.method__label {
+  position: relative;
+  padding-block: 4px;
+}
+
+.projects__label::after,
+.method__label::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background-color: currentColor;
+}
+
+.projects__count {
+  color: var(--ink-soft);
+}
+
+/* El índice solo existe con la animación ligada al scroll. */
+.projects__index {
+  display: none;
+}
+
+.projects__viewport {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.projects__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.projects__track {
+  display: flex;
+  gap: var(--card-gap);
+  width: max-content;
+  margin: 0;
+  padding: 0 var(--gutter);
+  list-style: none;
+}
+
+.card {
+  flex: none;
+  width: var(--card-w);
+  scroll-snap-align: center;
+}
+
+.card__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card__media {
+  position: relative;
+  aspect-ratio: 1.618 / 1;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--space-3);
+  background-color: var(--silver);
+}
+
+.card__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 450ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .card__link:hover .card__media img {
+    transform: scale(1.03);
+  }
+}
+
+.card__placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* «Demo»: trabajo propio o propuesta sin contratar, no de un cliente. */
+.tag-demo {
+  display: inline-block;
+  padding: 4px var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background-color: var(--bone);
+  color: var(--ink);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.card__badge {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+}
+
+/* Móvil: número y nombre en una fila, y la fecha debajo (junto a la fecha
+   el nombre se partía en tres líneas). Desde 600px, la fecha va a la derecha. */
+.card__cap {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.card__date {
+  grid-column: 2 / -1;
+}
+
+@media (min-width: 600px) {
+  .card__cap {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .card__date {
+    grid-column: auto;
+  }
+}
+
+.card__num,
+.card__date,
+.card__tags {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.card__name {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  font-weight: 200;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.card__desc {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.card__tags {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Índice del carril: registrado como entero para que la animación lo
+   interpole y un contador CSS lo muestre. */
+@property --projects-i {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes projects-travel {
+  to {
+    translate: calc(var(--travel) * -1) 0;
+  }
+}
+
+@keyframes projects-index {
+  to {
+    --projects-i: calc(var(--n) - 1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .projects {
+      /* La tarjeta se achica si la pantalla es baja para que quepa entera
+         con su cabecera y su pie. */
+      --card-w: min(52vw, 760px, calc((100svh - 18rem) * 1.618));
+      --card-gap: var(--space-8);
+      --track-w: calc(var(--n) * var(--card-w) + (var(--n) - 1) * var(--card-gap) + 2 * var(--gutter));
+      /* Lo que debe recorrer el carril. 100vw incluye la barra de scroll
+         clásica: el recorrido queda unos px corto, nunca se pasa. */
+      --travel: calc(var(--track-w) - 100vw);
+
+      height: calc(100svh + var(--travel));
+      padding-block: 0;
+      view-timeline: --projects block;
+    }
+
+    .projects__stage {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100svh;
+      overflow: clip;
+    }
+
+    .projects__viewport {
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+
+    .projects__track {
+      animation: projects-travel linear both;
+      animation-timeline: --projects;
+      animation-range: contain 0% contain 100%;
+    }
+
+    .projects__count {
+      animation: projects-index linear both;
+      animation-timeline: --projects;
+      animation-range: contain 0% contain 100%;
+    }
+
+    .projects__index {
+      display: inline;
+      counter-reset: projects-idx calc(var(--projects-i) + 1);
+    }
+
+    .projects__index::before {
+      content: counter(projects-idx, decimal-leading-zero) ' — ';
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card__media img {
+    transition: none;
+  }
+}
+
+/* ---------- Proceso (home) ----------
+   Cinco pasos grandes entre líneas finas. Móvil: número, nombre y texto en
+   columna. Desde 900px: número, nombre y texto en una sola fila. */
+
+.method {
+  padding: var(--section-pad) var(--gutter);
+  border-top: 1px solid var(--hairline);
+}
+
+.method__label {
+  width: fit-content;
+  margin-bottom: var(--space-6);
+}
+
+.method__list {
+  width: min(100%, 1600px);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.method__row {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--hairline);
+}
+
+.method__row:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.method__num {
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+.method__name {
+  margin: 0;
+  font-size: clamp(2rem, 5.5vw, 4.5rem);
+  font-weight: 200;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.method__text {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+@media (min-width: 900px) {
+  .method__row {
+    grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 28rem);
+    align-items: baseline;
+    gap: var(--space-4);
+  }
+}
+
+@keyframes method-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .method__row {
+      animation: method-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+/* ---------- Página de caso (/proyectos/<slug>/) ----------
+   Mismo marco que la home: sin header ni menú. Arriba, "← Proyectos" y el
+   logotipo (mismo tamaño fijo que en la home). La portada lleva el mismo
+   view-transition-name que su tarjeta: al abrir el caso, la tarjeta se
+   convierte en la portada (transición nativa entre documentos). */
+
+.case {
+  --case-w: min(100% - 2 * var(--gutter), 1600px);
+}
+
+/* Móvil: el enlace a la izquierda y el logotipo a la derecha (en 375px no
+   caben los dos con el logotipo centrado). Desde 720px, logotipo al centro. */
+.case__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--gutter) 0;
+}
+
+.case__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (min-width: 720px) {
+  .case__top {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .case__back {
+    justify-self: start;
+  }
+}
+
+/* Área táctil de 44px sin agrandar el logotipo. */
+.case__home {
+  display: block;
+  padding-block: 11px;
+  line-height: 0;
+}
+
+.case__home img {
+  display: block;
+  width: 10rem;
+  height: auto;
+}
+
+.case__intro {
+  display: grid;
+  gap: var(--space-4);
+  width: var(--case-w);
+  margin-inline: auto;
+  padding-block: var(--space-12) var(--space-6);
+}
+
+.case__title {
+  margin: 0;
+  font-size: clamp(3rem, 9vw, 8rem);
+  font-weight: 200;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.case__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.case__cover {
+  position: relative;
+  aspect-ratio: 1.618 / 1;
+  width: var(--case-w);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--space-3);
+  background-color: var(--silver);
+}
+
+.case__cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.case__placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.case__blocks {
+  display: grid;
+  gap: var(--space-12);
+  width: var(--case-w);
+  margin-inline: auto;
+  padding-block: var(--space-12) var(--space-8);
+}
+
+.case-block {
+  display: grid;
+  gap: var(--space-3) var(--space-8);
+}
+
+.case__label {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.case-block__body {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.case__text {
+  max-width: 38rem;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+
+/* Lo que aún no tiene texto real: se ve como pendiente, nunca como contenido. */
+.case__text.is-pending {
+  color: var(--ink-soft);
+}
+
+.case__metric {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+}
+
+.case__metric strong {
+  font-size: clamp(3.5rem, 8vw, 7rem);
+  font-weight: 200;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.case__metric span {
+  color: var(--ink-soft);
+}
+
+.case__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: var(--case-w);
+  margin-inline: auto;
+  padding-block: var(--space-8);
+  border-top: 1px solid var(--hairline);
+}
+
+.case__cta-text {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 200;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.case__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  width: var(--case-w);
+  margin-inline: auto;
+  padding-block: var(--space-6) var(--space-12);
+  border-top: 1px solid var(--hairline);
+  color: inherit;
+  text-decoration: none;
+}
+
+.case__next-name {
+  font-size: clamp(2rem, 5.5vw, 4.5rem);
+  font-weight: 200;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  transition: translate 400ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .case__next:hover .case__next-name {
+    translate: var(--space-1) 0;
+  }
+}
+
+@media (min-width: 720px) {
+  .case-block {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case__next-name {
+    transition: none;
+  }
+}
+
 /* ---------- Botón de vidrio (Contacto) ----------
    Excepción aprobada a "sin glassmorphism ni gradientes": el vidrio y el
    brillo radial que sigue al cursor. Sobre hueso liso el desenfoque casi no

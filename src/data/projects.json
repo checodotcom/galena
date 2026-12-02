@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Casa Joseph Zicatela",
+    "slug": "casa-joseph-zicatela",
+    "sector": "Hotel",
+    "services": [
+      "Diseño web",
+      "Reservas directas"
+    ],
+    "demo": true,
+    "year": 2026,
+    "month": 11,
+    "desc": "Home page con barra de reservas",
+    "url": "https://casajoseph-demo.netlify.app",
+    "image": "/proyectos/casa-joseph-zicatela-1400.webp",
+    "imageSm": "/proyectos/casa-joseph-zicatela-700.webp",
+    "challenge": "Rediseñar el sitio de Casa Joseph Zicatela, un hotel de lujo frente a la playa, con una versión más moderna y un estilo que comunicara la esencia del lugar.",
+    "work": "Se empezó con un análisis a fondo: qué ofrece el hotel, cuáles son sus servicios y qué lo distingue de la competencia. Con eso se planeó el rediseño para que cada decisión tuviera un motivo.",
+    "result": "Un sitio que se apoya en la imagen, con transiciones y efectos cuidados, y con un enfoque editorial constante de principio a fin.",
+    "metric": null
+  },
+  {
+    "name": "Entorno Taller de Paisaje",
+    "slug": "entorno-taller-de-paisaje",
+    "sector": "Paisajismo",
+    "services": [
+      "Diseño web"
+    ],
+    "demo": true,
+    "year": 2026,
+    "month": 10,
+    "desc": "Portafolio digital",
+    "url": "https://galena-demo-entornotaller.netlify.app",
+    "image": "/proyectos/entorno-1400.webp",
+    "imageSm": "/proyectos/entorno-700.webp",
+    "challenge": "Crear desde cero el sitio web de Entorno Taller de Paisaje, que no contaba con uno. Debía mostrar el cuidadoso proceso con el que se desarrolla cada proyecto y la forma en que el taller busca traer naturaleza y vida a espacios construidos por el hombre, y la coexistencia entre ambos.",
+    "work": "Se creó un portafolio para el taller con muchas imágenes, efectos, diagramas y transiciones de entrada.",
+    "result": "Un portafolio digital propio donde el proceso y los proyectos del taller se recorren con imágenes, diagramas y movimiento.",
+    "metric": null
+  },
+  {
+    "name": "Teté",
+    "slug": "tete",
+    "sector": "Panadería",
+    "services": [
+      "Diseño web",
+      "3D"
+    ],
+    "demo": true,
+    "year": 2026,
+    "month": 9,
+    "desc": "Catálogo en 3D y pedidos por WhatsApp",
+    "url": "https://tetepanaderia.netlify.app",
+    "image": "/proyectos/tete-1400.webp",
+    "imageSm": "/proyectos/tete-700.webp",
+    "challenge": "Crear desde cero el sitio de una panadería argentina. La idea era mostrar algo divertido y muy ilustrativo, con mucho 3D, y que armar un pedido fuera parte de la experiencia.",
+    "work": "La caja de medialunas es la página: se abre en la portada, se llena con las piezas elegidas y el pedido se envía directo al WhatsApp del negocio, con el mensaje ya armado. Las piezas están en 3D y la medialuna se modeló a partir de una foto real. El 3D se ajusta a cada dispositivo para que la experiencia fluya también en celulares.",
+    "result": "Un sitio propio donde el catálogo en 3D y el pedido por WhatsApp son una sola experiencia, divertida e ilustrativa.",
+    "metric": null
+  },
+  {
+    "name": "Panorámica",
+    "slug": "panoramica",
+    "sector": "Marca de ropa",
+    "services": [
+      "Diseño web"
+    ],
+    "demo": false,
+    "year": 2026,
+    "month": 10,
+    "desc": "Línea de productos",
+    "url": "https://panoramica.store",
+    "image": "/proyectos/panoramica-1400.webp",
+    "imageSm": "/proyectos/panoramica-700.webp",
+    "challenge": "Crear el catálogo digital de una marca de ropa emergente, manteniendo un estilo minimalista, limpio y futurista.",
+    "work": "Se construyó el catálogo completo: un carrusel por producto donde la pieza al frente se ve nítida y las demás quedan detrás, tallas y especificaciones en desplegables y un hub de siluetas para navegar por colección. Todo en HTML, CSS y JavaScript sin frameworks, para que el sitio cargue rápido.",
+    "result": "Un catálogo digital propio para la marca, en producción en panoramica.store, con una presentación limpia y futurista de cada pieza.",
+    "metric": null
+  }
+]

@@ -1,5 +1,24 @@
 [
   {
+    "name": "Entorno",
+    "slug": "entorno",
+    "sector": "Arquitectura de paisaje",
+    "services": [
+      "Sitio web"
+    ],
+    "demo": false,
+    "year": 2026,
+    "month": 12,
+    "desc": "Portafolio digital",
+    "url": "https://galena-demo-entorno.netlify.app",
+    "image": "/proyectos/entorno-1400.webp",
+    "imageSm": "/proyectos/entorno-700.webp",
+    "challenge": "Rediseñar el sitio de Entorno para que transmitiera mejor su identidad y el nivel de sus obras.",
+    "work": "Se analizó la marca y el diseño se acopló a todo lo que buscaban conseguir transmitir.",
+    "result": "Un sitio moderno, con transiciones y efectos, enfocado en la fotografía y con más énfasis en el color de acento.",
+    "metric": null
+  },
+  {
     "name": "Casa Joseph Zicatela",
     "slug": "casa-joseph-zicatela",
     "sector": "Hotel",
@@ -31,8 +50,8 @@
     "month": 10,
     "desc": "Portafolio digital",
     "url": "https://galena-demo-entornotaller.netlify.app",
-    "image": "/proyectos/entorno-1400.webp",
-    "imageSm": "/proyectos/entorno-700.webp",
+    "image": "/proyectos/entorno-taller-de-paisaje-1400.webp",
+    "imageSm": "/proyectos/entorno-taller-de-paisaje-700.webp",
     "challenge": "Crear desde cero el sitio web de Entorno Taller de Paisaje, que no contaba con uno. Debía mostrar el cuidadoso proceso con el que se desarrolla cada proyecto y la forma en que el taller busca traer naturaleza y vida a espacios construidos por el hombre, y la coexistencia entre ambos.",
     "work": "Se creó un portafolio para el taller con muchas imágenes, efectos, diagramas y transiciones de entrada.",
     "result": "Un portafolio digital propio donde el proceso y los proyectos del taller se recorren con imágenes, diagramas y movimiento.",

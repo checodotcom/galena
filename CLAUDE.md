@@ -342,8 +342,9 @@ después, propuestas y cotizaciones como páginas web). Mientras tanto:
 - Los casos publicados llevan «Demo» si son trabajo propio o una propuesta
   sin contratar (Casa Joseph, Entorno Taller de Paisaje, Teté). **Entorno
   Taller de Paisaje** no es **Entorno Arquitectura de Paisaje** (el de
-  Puebla, desde 1992): son dos prospectos distintos; en el portafolio solo
-  va el primero.
+  Puebla, desde 1992): son dos proyectos distintos y los dos van en el
+  portafolio. El de Puebla se llama «Entorno» (primero del carril, sin
+  «Demo», por decisión de Sergio).
 - El sitio anterior (clínicas) vive completo en `/pasado/`
   (`src/pages/pasado/`), todo con `noindex` y fuera del sitemap (filtro
   `/pasado` en `astro.config.mjs`). Sus enlaces internos llevan el prefijo

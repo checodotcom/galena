@@ -4,7 +4,7 @@
     "slug": "entorno",
     "sector": "Arquitectura de paisaje",
     "services": [
-      "Sitio web"
+      "Diseño web"
     ],
     "demo": false,
     "year": 2026,
@@ -13,9 +13,9 @@
     "url": "https://galena-demo-entorno.netlify.app",
     "image": "/proyectos/entorno-1400.webp",
     "imageSm": "/proyectos/entorno-700.webp",
-    "challenge": "Rediseñar el sitio de Entorno para que transmitiera mejor su identidad y el nivel de sus obras.",
-    "work": "Se analizó la marca y el diseño se acopló a todo lo que buscaban conseguir transmitir.",
-    "result": "Un sitio moderno, con transiciones y efectos, enfocado en la fotografía y con más énfasis en el color de acento.",
+    "challenge": "Rediseñar el sitio de Entorno para que reflejara con fidelidad su identidad y estuviera a la altura de sus obras.",
+    "work": "El proyecto partió de un análisis de la marca, y el diseño se construyó alrededor de lo que Entorno buscaba transmitir. La portada presenta los proyectos destacados en un carrusel a pantalla completa, con acceso al resto del archivo.",
+    "result": "Un sitio contemporáneo en el que la fotografía es la protagonista, con transiciones y efectos que acompañan el recorrido y un color de acento que refuerza la identidad.",
     "metric": null
   },
   {
